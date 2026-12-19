@@ -2,27 +2,34 @@
  * Difficulty ladder. A run of correct answers moves one level harder and one
  * mistake moves one level easier, so the level settles where the player is
  * right about 71% of the time (for a run of 2).
+ *
+ * With `fastStart`, every correct answer moves one level harder until the
+ * first mistake, so that a player does not spend a session on levels that are
+ * too easy.
  */
 export class Staircase {
   level: number;
   private streak = 0;
   private readonly maxLevel: number;
   private readonly upAfter: number;
+  private fast: boolean;
 
-  constructor(maxLevel: number, level = 0, upAfter = 2) {
+  constructor(maxLevel: number, level = 0, upAfter = 2, fastStart = false) {
     this.maxLevel = maxLevel;
     this.upAfter = upAfter;
+    this.fast = fastStart;
     this.level = Math.min(Math.max(level, 0), maxLevel);
   }
 
   report(correct: boolean): void {
     if (!correct) {
+      this.fast = false;
       this.streak = 0;
       this.level = Math.max(0, this.level - 1);
       return;
     }
     this.streak++;
-    if (this.streak >= this.upAfter) {
+    if (this.fast || this.streak >= this.upAfter) {
       this.streak = 0;
       this.level = Math.min(this.maxLevel, this.level + 1);
     }

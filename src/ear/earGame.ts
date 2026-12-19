@@ -115,7 +115,7 @@ interface Saved {
 export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExit: () => void): () => void {
   const storageKey = `sopilka-ear-${game.id}`;
   const saved: Saved = { level: 0, best: 0, weak: {}, ...JSON.parse(localStorage.getItem(storageKey) ?? "{}") };
-  const staircase = new Staircase(game.levelCount - 1, saved.level);
+  const staircase = new Staircase(game.levelCount - 1, saved.level, 2, true);
   const queue = new ReviewQueue<Item>();
   const piano = new Piano();
   const abort = new AbortController();

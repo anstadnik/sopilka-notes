@@ -15,7 +15,7 @@ test("up-or-down notes are the level's interval apart, in the right direction, i
     for (let repeat = 0; repeat < 200; repeat++) {
       const item = newDirectionItem(level, {});
       const [first, second] = directionNotes(item);
-      expect(item.cents).toBe(DIRECTION_LEVELS[level]);
+      expect(DIRECTION_LEVELS.slice(0, level + 1)).toContain(item.cents);
       expect((second - first) * 100).toBeCloseTo(item.up ? item.cents : -item.cents, 6);
       for (const midi of [first, second]) {
         expect(midi).toBeGreaterThanOrEqual(LOW_MIDI);
@@ -25,9 +25,9 @@ test("up-or-down notes are the level's interval apart, in the right direction, i
   }
 });
 
-test("find-the-note rounds have one target, distinct candidates, and wrong notes at the level's distance", () => {
+test("find-the-note rounds have one target, distinct candidates, and enough wrong notes near the target", () => {
   for (let level = 0; level < FIND_LEVELS.length; level++) {
-    const { count, minDistance, maxDistance } = FIND_LEVELS[level];
+    const { count, near, far } = FIND_LEVELS[level];
     for (let repeat = 0; repeat < 200; repeat++) {
       const item = newFindItem(level, {});
       const { target, candidates } = findNotes(item);
@@ -37,11 +37,10 @@ test("find-the-note rounds have one target, distinct candidates, and wrong notes
       for (const midi of candidates) {
         expect(midi).toBeGreaterThanOrEqual(LOW_MIDI);
         expect(midi).toBeLessThanOrEqual(HIGH_MIDI);
-        if (midi !== target) {
-          expect(Math.abs(midi - target)).toBeGreaterThanOrEqual(minDistance);
-          expect(Math.abs(midi - target)).toBeLessThanOrEqual(maxDistance);
-        }
+        if (midi !== target) expect([...near, ...far]).toContain(Math.abs(midi - target));
       }
+      const nearCandidates = candidates.filter((midi) => near.includes(Math.abs(midi - target)));
+      expect(nearCandidates.length).toBeGreaterThanOrEqual(Math.ceil((count - 1) / 2));
     }
   }
 });

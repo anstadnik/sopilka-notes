@@ -1,6 +1,20 @@
 import { expect, test } from "bun:test";
 import { ReviewQueue, Staircase, pickWeighted, recordAnswer } from "../src/ear/scheduler.ts";
 
+test("a fast-start staircase moves up on every correct answer until the first mistake", () => {
+  const staircase = new Staircase(9, 0, 2, true);
+  staircase.report(true);
+  staircase.report(true);
+  staircase.report(true);
+  expect(staircase.level).toBe(3);
+  staircase.report(false);
+  expect(staircase.level).toBe(2);
+  staircase.report(true);
+  expect(staircase.level).toBe(2);
+  staircase.report(true);
+  expect(staircase.level).toBe(3);
+});
+
 test("staircase moves up after two correct answers in a row and down after one mistake", () => {
   const staircase = new Staircase(5);
   staircase.report(true);
