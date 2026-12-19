@@ -1,5 +1,7 @@
 import { Piano } from "../audio/Piano.ts";
+import { sfx } from "../audio/sfx.ts";
 import { t } from "../i18n.ts";
+import { icon, type IconName } from "../icons.ts";
 import {
   DIRECTION_LEVELS,
   FIND_LEVELS,
@@ -17,8 +19,10 @@ import { ReviewQueue, Staircase, recordAnswer, type Review, type WeakCounts } fr
 const NOTE_SECONDS = 0.8;
 const STEP_MS = 900;
 const TARGET_PAUSE_MS = 500;
-const NEXT_ROUND_MS = 700;
+const NEXT_ROUND_MS = 900;
 const SHARED_SAMPLE_MAX_CENTS = 200;
+// Leaving after fewer rounds than this goes straight to the menu, without a summary.
+const SUMMARY_MIN_ROUNDS = 3;
 
 /** One note of a round. It lights either a cue (a label that is not clickable) or an answer button. */
 interface Step {
@@ -30,11 +34,16 @@ interface Step {
   pauseAfterMs?: number;
 }
 
+interface Answer {
+  label: string;
+  icon?: IconName;
+  /** Keyboard key that picks this answer. */
+  key: string;
+}
+
 interface Round {
   cues: string[];
-  answers: string[];
-  /** Keyboard key for each answer. */
-  keys: string[];
+  answers: Answer[];
   steps: Step[];
   correct: number;
 }
@@ -65,8 +74,10 @@ export function directionGame(): EarGame<DirectionItem> {
       const sampleNear = item.cents <= SHARED_SAMPLE_MAX_CENTS ? first : undefined;
       return {
         cues: ["1", "2"],
-        answers: [`↓ ${t("lower")}`, `↑ ${t("higher")}`],
-        keys: ["ArrowDown", "ArrowUp"],
+        answers: [
+          { label: t("lower"), icon: "down", key: "ArrowDown" },
+          { label: t("higher"), icon: "up", key: "ArrowUp" },
+        ],
         steps: [{ midi: first, cue: 0 }, { midi: second, cue: 1, sampleNear }],
         correct: item.up ? 1 : 0,
       };
@@ -86,8 +97,7 @@ export function findGame(): EarGame<FindItem> {
       const { target, candidates } = findNotes(item);
       return {
         cues: [t("target")],
-        answers: candidates.map((_, index) => String(index + 1)),
-        keys: candidates.map((_, index) => String(index + 1)),
+        answers: candidates.map((_, index) => ({ label: String(index + 1), key: String(index + 1) })),
         steps: [
           { midi: target, cue: 0, pauseAfterMs: TARGET_PAUSE_MS },
           ...candidates.map((midi, index) => ({ midi, answer: index })),
@@ -113,23 +123,36 @@ export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExi
   const piano = new Piano();
   const abort = new AbortController();
 
+  // All text below is fixed text from the translations, so it is safe as HTML.
   root.innerHTML = `
     <div class="ear-screen">
       <div class="ear-header">
-        <button id="ear-back" class="game-btn">← ${t("menu")}</button>
-        <h2>${game.title}</h2>
-        <span id="ear-tally" class="ear-tally"></span>
+        <button id="ear-back" class="game-btn">${icon("back")}${t("menu")}</button>
+        <div class="ear-level">
+          <span id="ear-level-text"></span>
+          <span id="ear-dots" class="dots" aria-hidden="true"></span>
+        </div>
+        <span id="ear-streak" class="ear-streak"></span>
       </div>
-      <p id="ear-level" class="ear-level"></p>
+      <h2>${game.title}</h2>
       <p class="hint">${game.hint}</p>
       <div id="ear-cues" class="ear-row"></div>
       <div id="ear-answers" class="ear-row"></div>
       <p id="ear-feedback" class="ear-feedback" aria-live="polite"></p>
       <div class="ear-row">
-        <button id="ear-replay" class="game-btn">↻ ${t("replay")}</button>
-        <button id="ear-next" class="game-btn ear-next" hidden>${t("next")} →</button>
+        <button id="ear-replay" class="game-btn">${icon("replay")}${t("replay")}</button>
+        <button id="ear-next" class="game-btn dark" hidden>${t("next")}${icon("next")}</button>
       </div>
       <p class="hint ear-credit">${t("pianoCredit")}</p>
+      <div id="ear-summary" class="overlay" hidden>
+        <div class="result-card">
+          <span class="result-badge">${icon("star")}</span>
+          <h2>${t("summaryTitle")}</h2>
+          <div id="ear-summary-stats" class="stat-tiles"></div>
+          <button id="ear-continue" class="primary-btn">${t("keepPlaying")}</button>
+          <button id="ear-leave" class="game-btn">${t("menu")}</button>
+        </div>
+      </div>
     </div>
   `;
   const element = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
@@ -137,6 +160,7 @@ export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExi
   const answersRow = element("ear-answers");
   const feedback = element("ear-feedback");
   const nextButton = element("ear-next");
+  const summary = element("ear-summary");
 
   let round: Round | null = null;
   let review: Review<Item> | null = null;
@@ -146,13 +170,28 @@ export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExi
   let playId = 0;
   let correctCount = 0;
   let roundCount = 0;
+  let streak = 0;
+  let bestStreak = 0;
 
   const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
   function showStatus(): void {
-    element("ear-level").textContent =
-      `${t("level")} ${staircase.level + 1} / ${game.levelCount} · ${t("best")} ${saved.best + 1}`;
-    element("ear-tally").textContent = `✓ ${correctCount} / ${roundCount}`;
+    element("ear-level-text").textContent = `${t("level")} ${staircase.level + 1}`;
+    element("ear-dots").replaceChildren(
+      ...Array.from({ length: game.levelCount }, (_, level) => {
+        const dot = document.createElement("span");
+        if (level < staircase.level) dot.className = "done";
+        else if (level === staircase.level) dot.className = "current";
+        return dot;
+      }),
+    );
+    element("ear-streak").textContent = streak > 1 ? `${streak} ${t("streak")}` : "";
+  }
+
+  function showFeedback(name: IconName, text: string, kind: string): void {
+    feedback.innerHTML = icon(name);
+    feedback.append(text);
+    feedback.className = `ear-feedback ${kind}`;
   }
 
   async function playRound(): Promise<void> {
@@ -183,10 +222,14 @@ export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExi
       light.textContent = label;
       return light;
     });
-    answerButtons = round.answers.map((label, index) => {
+    answerButtons = round.answers.map((answerOption, index) => {
       const button = document.createElement("button");
       button.className = "ear-answer";
-      button.textContent = label;
+      if (answerOption.icon) {
+        button.classList.add("with-icon");
+        button.innerHTML = icon(answerOption.icon);
+      }
+      button.append(answerOption.label);
       button.addEventListener("click", () => answer(index));
       return button;
     });
@@ -200,8 +243,11 @@ export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExi
     if (!round || !review || answered) return;
     answered = true;
     const correct = index === round.correct;
+    const levelBefore = staircase.level;
     roundCount++;
     if (correct) correctCount++;
+    streak = correct ? streak + 1 : 0;
+    bestStreak = Math.max(bestStreak, streak);
     queue.report(review, correct);
     staircase.report(correct);
     recordAnswer(saved.weak, game.keyOf(review.item), correct);
@@ -211,8 +257,16 @@ export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExi
 
     answerButtons[round.correct].classList.add("right");
     if (!correct) answerButtons[index].classList.add("wrong");
-    feedback.textContent = correct ? `✓ ${t("correct")}` : `✗ ${t("wrong")}`;
-    feedback.classList.add(correct ? "right" : "wrong");
+    if (staircase.level > levelBefore) {
+      showFeedback("star", t("levelUp"), "right level-up");
+      sfx.levelUp();
+    } else if (correct) {
+      showFeedback("check", t("correct"), "right");
+      sfx.right();
+    } else {
+      showFeedback("cross", t("wrong"), "wrong");
+      sfx.wrong();
+    }
     showStatus();
     if (correct) {
       const id = ++playId;
@@ -236,21 +290,51 @@ export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExi
     piano.close();
   }
 
-  element("ear-back").addEventListener("click", exit);
+  /** Leaving shows what the player did in this session, once there is something to show. */
+  function leave(): void {
+    if (roundCount < SUMMARY_MIN_ROUNDS || !summary.hidden) return exit();
+    playId++;
+    const tiles: [value: string, label: string][] = [
+      [`${correctCount} / ${roundCount}`, t("summaryCorrect")],
+      [String(bestStreak), t("longestCombo")],
+      [String(staircase.level + 1), t("level").toLowerCase()],
+      [String(saved.best + 1), t("best")],
+    ];
+    element("ear-summary-stats").replaceChildren(
+      ...tiles.map(([value, label]) => {
+        const tile = document.createElement("div");
+        tile.className = "stat-tile";
+        tile.append(Object.assign(document.createElement("strong"), { textContent: value }), label);
+        return tile;
+      }),
+    );
+    summary.hidden = false;
+    element("ear-continue").focus();
+  }
+
+  function keepPlaying(): void {
+    summary.hidden = true;
+    // A correct answer was on its way to the next round when the summary stopped it.
+    if (answered && nextButton.hidden) nextRound();
+  }
+
+  element("ear-back").addEventListener("click", leave);
+  element("ear-leave").addEventListener("click", exit);
+  element("ear-continue").addEventListener("click", keepPlaying);
   element("ear-replay").addEventListener("click", () => void playRound());
   nextButton.addEventListener("click", nextRound);
   document.addEventListener(
     "keydown",
     (event) => {
-      if (event.key === "Escape") return exit();
-      if (!round) return;
+      if (event.key === "Escape") return leave();
+      if (!round || !summary.hidden) return;
       if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
         if (answered && !nextButton.hidden) nextRound();
         else if (event.key === " ") void playRound();
         return;
       }
-      const index = round.keys.indexOf(event.key);
+      const index = round.answers.findIndex((answerOption) => answerOption.key === event.key);
       if (index >= 0) {
         event.preventDefault();
         answer(index);

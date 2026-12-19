@@ -4,7 +4,7 @@
   "description": "Ігри для вивчення сопілки та тренування слуху",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#1a1a2e",
-  "theme_color": "#1a1a2e",
+  "background_color": "#ede7ff",
+  "theme_color": "#ede7ff",
   "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

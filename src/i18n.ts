@@ -1,173 +1,134 @@
 export type Lang = "uk" | "en";
 
 const translations = {
-  // Start screen
+  // Home
   title: { en: "Sopilkar", uk: "Сопілкар" },
   hello: { en: "Hi! What shall we play?", uk: "Привіт! У що пограємо?" },
-  player: { en: "Player:", uk: "Гравець:" },
-  playerPlaceholder: { en: "Your name", uk: "Ваше ім'я" },
-  key: { en: "Key:", uk: "Тональність:" },
-  mode: { en: "Mode:", uk: "Лад:" },
+  sopilkaGames: { en: "With your sopilka", uk: "Із сопілкою" },
+  earGames: { en: "Just your ears", uk: "Лише слух" },
+  needsMic: { en: "You need a sopilka and a microphone", uk: "Потрібні сопілка й мікрофон" },
+  noInstrument: { en: "No instrument needed", uk: "Інструмент не потрібен" },
+  monsterDefense: { en: "Monster Defense", uk: "Захист від монстрів" },
+  battleCard: { en: "Monsters carry notes. Play the right one and the monster is gone.", uk: "Монстри несуть ноти. Зіграй правильну — і монстр зникне." },
+  sheetMusic: { en: "Sheet Music", uk: "Ноти з листа" },
+  sheetCard: { en: "Notes float along the staff. Read them and play them in time.", uk: "Ноти пливуть нотним станом. Читай і грай їх вчасно." },
+  directionTitle: { en: "Up or Down", uk: "Вгору чи вниз" },
+  directionHint: { en: "Two notes play. Is the second one higher or lower?", uk: "Звучать дві ноти. Друга вища чи нижча?" },
+  findTitle: { en: "Find the Note", uk: "Знайди ноту" },
+  findHint: { en: "Listen to a note. Then find it among the others.", uk: "Послухай ноту. Потім знайди її серед інших." },
+  soundOn: { en: "Sound effects are on", uk: "Звукові ефекти увімкнено" },
+  soundOff: { en: "Sound effects are off", uk: "Звукові ефекти вимкнено" },
+  menu: { en: "Menu", uk: "Меню" },
+
+  // Setup of a sopilka game
+  key: { en: "Key", uk: "Тональність" },
+  mode: { en: "Scale", uk: "Лад" },
   major: { en: "Major", uk: "Мажор" },
   minor: { en: "Minor", uk: "Мінор" },
-  fullRange: { en: "Full sopilka range (2 octaves)", uk: "Повний діапазон сопілки (2 октави)" },
-  sheetMusic: { en: "Sheet Music", uk: "Нотний стан" },
-  monsterDefense: { en: "Monster Defense", uk: "Захист від монстрів" },
-  enableCalibration: { en: "Enable calibration", uk: "Увімкнути калібрування" },
-  calibrationHint: { en: "Turn on if note detection is unreliable", uk: "Увімкніть, якщо розпізнавання нот працює нестабільно" },
-  startBtn: { en: "Start (enable mic)", uk: "Старт (увімкнути мікрофон)" },
   moreSettings: { en: "More settings", uk: "Більше налаштувань" },
+  fullRange: { en: "Full range, 2 octaves", uk: "Увесь діапазон, 2 октави" },
+  sessionLength: { en: "Notes in a session", uk: "Нот за сесію" },
+  endless: { en: "No limit", uk: "Без ліміту" },
+  enableCalibration: { en: "Tune to my sopilka first", uk: "Спершу налаштуватися на мою сопілку" },
+  calibrationHint: { en: "Turn this on if the game mishears your notes.", uk: "Увімкни, якщо гра чує твої ноти неправильно." },
   compete: { en: "Compete", uk: "Змагатися" },
-  competeHint: { en: "Enter your name to save scores to the leaderboard", uk: "Введіть ім'я, щоб зберігати результати в таблицю лідерів" },
-
-  // Leaderboard
+  player: { en: "Your name", uk: "Твоє ім’я" },
+  playerPlaceholder: { en: "Name", uk: "Ім’я" },
+  competeHint: { en: "Your score goes to the leaderboard under this name.", uk: "Твій результат потрапить у таблицю лідерів під цим ім’ям." },
+  startBtn: { en: "Play", uk: "Грати" },
+  micNote: { en: "The browser will ask for the microphone. The sound stays on your device.", uk: "Браузер попросить доступ до мікрофона. Звук не залишає твій пристрій." },
+  alertMic: { en: "No microphone access. Allow it in the browser and try again.", uk: "Немає доступу до мікрофона. Дозволь його в браузері та спробуй ще раз." },
   leaderboard: { en: "Leaderboard", uk: "Таблиця лідерів" },
   noScores: { en: "No scores yet for", uk: "Ще немає результатів для" },
 
   // Calibration
-  calibration: { en: "Calibration", uk: "Калібрування" },
+  calibration: { en: "Tuning to your sopilka", uk: "Налаштування на твою сопілку" },
   calNote: { en: "Note", uk: "Нота" },
-  calPlayAndHold: { en: "Play <strong id=\"cal-note\"></strong> and hold...", uk: "Зіграйте <strong id=\"cal-note\"></strong> і тримайте..." },
-  calWaiting: { en: "Waiting to hear the note...", uk: "Очікування звуку..." },
-  calListening: { en: "Listening...", uk: "Слухаю..." },
-  calHoldSteady: { en: "Hold steady...", uk: "Тримайте стабільно..." },
-  calHearing: { en: "Hearing:", uk: "Чую:" },
+  calPlayAndHold: { en: "Play <strong id=\"cal-note\"></strong> and hold it", uk: "Зіграй <strong id=\"cal-note\"></strong> і тримай" },
+  calWaiting: { en: "Waiting for the note…", uk: "Чекаю на ноту…" },
+  calListening: { en: "Listening…", uk: "Слухаю…" },
+  calHoldSteady: { en: "Keep it steady…", uk: "Тримай рівно…" },
+  calHearing: { en: "I hear", uk: "Чую" },
 
-  // Game buttons
+  // In a sopilka game
   pause: { en: "Pause", uk: "Пауза" },
-  modeWait: { en: "Mode: Wait", uk: "Режим: Очікування" },
-  modeScroll: { en: "Mode: Scroll", uk: "Режим: Прокрутка" },
-  labelsOn: { en: "Labels: On", uk: "Підписи: Увімк" },
-  labelsOff: { en: "Labels: Off", uk: "Підписи: Вимк" },
-  hintsOn: { en: "Hints: On", uk: "Підказки: Увімк" },
-  hintsOff: { en: "Hints: Off", uk: "Підказки: Вимк" },
-  cleanOn: { en: "Clean: On", uk: "Чистий: Увімк" },
-  cleanOff: { en: "Clean: Off", uk: "Чистий: Вимк" },
+  resume: { en: "Continue", uk: "Продовжити" },
+  exitToMenu: { en: "Menu", uk: "Меню" },
+  playAgain: { en: "Play again", uk: "Ще раз" },
+  switchWait: { en: "Wait for me", uk: "Чекати на мене" },
+  switchLives: { en: "Three lives", uk: "Три життя" },
+  switchLabels: { en: "Note names", uk: "Назви нот" },
+  switchHints: { en: "Fingering", uk: "Аплікатура" },
+  hear: { en: "I hear", uk: "Чую" },
+  score: { en: "Score", uk: "Рахунок" },
+  octave: { en: "octave", uk: "октава" },
+  playHere: { en: "play here", uk: "грай тут" },
 
-  // Pause overlay
-  paused: { en: "Paused", uk: "Пауза" },
-  resume: { en: "Resume", uk: "Продовжити" },
-  exitToMenu: { en: "Exit to Menu", uk: "Вийти в меню" },
-
-  // HUD
-  note: { en: "Note:", uk: "Нота:" },
-  cents: { en: "Cents:", uk: "Центи:" },
-  score: { en: "Score:", uk: "Рахунок:" },
-  combo: { en: "combo", uk: "комбо" },
-
-  // Battle
-  gameOver: { en: "GAME OVER", uk: "ГРА ЗАКІНЧЕНА" },
-
-  // Session
-  sessionLength: { en: "Notes:", uk: "Кількість нот:" },
-  endless: { en: "Endless", uk: "Без обмежень" },
-  sessionComplete: { en: "Session Complete!", uk: "Сесію завершено!" },
-  notesHit: { en: "Notes Hit", uk: "Влучень" },
-  notesMissed: { en: "Notes Missed", uk: "Промахів" },
-  accuracy: { en: "Accuracy", uk: "Точність" },
-  longestCombo: { en: "Longest Combo", uk: "Найдовше комбо" },
-
-
-
-
-  // Alerts
-  alertMic: { en: "Could not access the microphone. Allow microphone access and try again.", uk: "Не вдалося отримати доступ до мікрофона. Дозвольте доступ і спробуйте ще раз." },
-
-  // Help
-  helpTitle: { en: "How to Play", uk: "Як грати" },
-  helpClose: { en: "Got it!", uk: "Зрозуміло!" },
-  helpIntro: {
-    en: "Sopilkar has two kinds of games. In the <strong>sopilka</strong> games you play notes into your microphone and the app detects them in real time. The <strong>ear training</strong> games need no instrument: you listen to piano notes and answer.",
-    uk: "У Сопілкарі є два види ігор. В іграх із <strong>сопілкою</strong> ви граєте ноти в мікрофон, і застосунок розпізнає їх у реальному часі. Для ігор на <strong>слух</strong> інструмент не потрібен: ви слухаєте ноти фортепіано й відповідаєте.",
-  },
-  helpEarTitle: { en: "Ear Training", uk: "Тренування слуху" },
-  helpDirectionDesc: {
-    en: "<strong>Up or Down</strong> — two notes play. Say whether the second one is higher or lower (arrow keys also work).",
-    uk: "<strong>Вгору чи вниз</strong> — звучать дві ноти. Скажіть, друга вища чи нижча (працюють і стрілки на клавіатурі).",
-  },
-  helpFindDesc: {
-    en: "<strong>Find the Note</strong> — a target note plays, then several numbered notes. Pick the one that is the same as the target (number keys also work).",
-    uk: "<strong>Знайди ноту</strong> — звучить нота-ціль, потім кілька пронумерованих нот. Виберіть ту, що збігається з ціллю (працюють і цифри на клавіатурі).",
-  },
-  helpAdaptiveDesc: {
-    en: "The games get harder after correct answers and easier after a mistake. A round that you got wrong comes back a few rounds later. Space plays the notes again.",
-    uk: "Ігри стають складнішими після правильних відповідей і легшими після помилки. Раунд, у якому ви помилилися, повернеться за кілька раундів. Пробіл відтворює ноти ще раз.",
-  },
-  helpKeyDesc: {
-    en: "<strong>Key</strong> — the tonic note of the scale (До, Ре, Мі…).",
-    uk: "<strong>Тональність</strong> — тоніка гами (До, Ре, Мі…).",
-  },
-  helpModeDesc: {
-    en: "<strong>Mode</strong> — Major (happy) or Minor (sad) scale.",
-    uk: "<strong>Лад</strong> — Мажор (веселий) або Мінор (сумний).",
-  },
-  helpFullRangeDesc: {
-    en: "<strong>Full range</strong> — play across the full sopilka range (2 octaves). Off = 1 octave from the selected key.",
-    uk: "<strong>Повний діапазон</strong> — грати через повний діапазон сопілки (2 октави). Вимкнено = 1 октава від обраної тональності.",
-  },
-  helpCalibrationDesc: {
-    en: "<strong>Calibration</strong> — play 8 notes before the game so the app tunes to your instrument and microphone. Turn on if notes aren't detected well.",
-    uk: "<strong>Калібрування</strong> — зіграйте 8 нот перед грою, щоб застосунок налаштувався на ваш інструмент і мікрофон. Увімкніть, якщо ноти погано розпізнаються.",
-  },
-  helpCompeteDesc: {
-    en: "<strong>Compete</strong> — enter your name and your scores are saved to a leaderboard.",
-    uk: "<strong>Змагатися</strong> — введіть ім'я, і ваші результати зберігатимуться в таблицю лідерів.",
-  },
-  helpSheetTitle: { en: "Sheet Music Mode", uk: "Режим «Нотний стан»" },
-  helpSheetDesc: {
-    en: "Notes scroll from right to left on a musical staff. Play the correct note on your sopilka to hit each one. <strong>Wait mode</strong> pauses notes until you play them. <strong>Scroll mode</strong> keeps them moving — timing matters!",
-    uk: "Ноти рухаються справа наліво по нотному стану. Зіграйте правильну ноту на сопілці, щоб влучити. <strong>Режим очікування</strong> зупиняє ноти, поки ви їх не зіграєте. <strong>Режим прокрутки</strong> — ноти рухаються без зупинки!",
-  },
-  helpBattleTitle: { en: "Monster Defense Mode", uk: "Режим «Захист від монстрів»" },
-  helpBattleDesc: {
-    en: "Monsters approach from all directions. Each one shows a note on a mini staff — play that note to defeat it. You have 3 lives. Difficulty increases as your score grows!",
-    uk: "Монстри наближаються з усіх боків. Кожен показує ноту на міні-нотному стані — зіграйте цю ноту, щоб його перемогти. У вас 3 життя. Складність зростає з рахунком!",
-  },
-  helpPauseDesc: {
-    en: "<strong>Pause</strong> — pause the game (also ESC key).",
-    uk: "<strong>Пауза</strong> — зупинити гру (також клавіша ESC).",
-  },
-  helpWaitToggleDesc: {
-    en: "<strong>Mode: Wait / Scroll</strong> — switch between waiting for you and continuous scrolling (Sheet Music only).",
-    uk: "<strong>Режим: Очікування / Прокрутка</strong> — перемикання між очікуванням і безперервною прокруткою (тільки «Нотний стан»).",
-  },
-  helpLabelsDesc: {
-    en: "<strong>Labels</strong> — show or hide note names on the staff.",
-    uk: "<strong>Підписи</strong> — показати або сховати назви нот.",
-  },
-  helpHintsDesc: {
-    en: "<strong>Hints</strong> — show or hide sopilka fingering diagrams.",
-    uk: "<strong>Підказки</strong> — показати або сховати аплікатуру сопілки.",
-  },
-
-
-  // Home screen
-  sopilkaGames: { en: "Play the sopilka", uk: "Гра на сопілці" },
-  earGames: { en: "Train your ear", uk: "Тренування слуху" },
-  needsMic: { en: "Needs a sopilka and a microphone", uk: "Потрібні сопілка й мікрофон" },
-  noInstrument: { en: "No instrument needed", uk: "Інструмент не потрібен" },
-  battleCard: { en: "Monsters come at you. Play their note to stop them.", uk: "Монстри наступають. Зіграйте їхню ноту, щоб зупинити." },
-  sheetCard: { en: "Notes scroll on a staff. Play them in order.", uk: "Ноти рухаються нотним станом. Грайте їх по черзі." },
-  menu: { en: "Menu", uk: "Меню" },
-  octave: { en: "oct", uk: "окт." },
+  // Results
+  gameOver: { en: "Game over", uk: "Гру закінчено" },
+  sessionComplete: { en: "Well done!", uk: "Чудово!" },
+  newRecord: { en: "New record!", uk: "Новий рекорд!" },
+  notesHit: { en: "hits", uk: "влучень" },
+  notesMissed: { en: "misses", uk: "промахів" },
+  accuracy: { en: "accuracy", uk: "точність" },
+  longestCombo: { en: "best streak", uk: "найдовша серія" },
+  bestScore: { en: "record", uk: "рекорд" },
 
   // Ear training
-  directionTitle: { en: "Up or Down", uk: "Вгору чи вниз" },
-  directionHint: { en: "Is the second note higher or lower than the first?", uk: "Друга нота вища чи нижча за першу?" },
-  findTitle: { en: "Find the Note", uk: "Знайди ноту" },
-  findHint: { en: "Which numbered note is the same as the target?", uk: "Яка з пронумерованих нот збігається з ціллю?" },
   lower: { en: "Lower", uk: "Нижча" },
   higher: { en: "Higher", uk: "Вища" },
-  target: { en: "Target", uk: "Ціль" },
+  target: { en: "Listen", uk: "Слухай" },
   level: { en: "Level", uk: "Рівень" },
-  best: { en: "best:", uk: "рекорд:" },
-  replay: { en: "Play again", uk: "Ще раз" },
+  best: { en: "record", uk: "рекорд" },
+  streak: { en: "in a row", uk: "поспіль" },
+  replay: { en: "Listen again", uk: "Послухати ще раз" },
   next: { en: "Next", uk: "Далі" },
-  correct: { en: "Correct", uk: "Правильно" },
-  wrong: { en: "Wrong", uk: "Неправильно" },
-  loadingSound: { en: "Loading the piano...", uk: "Завантаження фортепіано..." },
-  soundFailed: { en: "Could not load the piano sound. Check the connection and try again.", uk: "Не вдалося завантажити звук фортепіано. Перевірте з'єднання і спробуйте ще раз." },
+  correct: { en: "Got it!", uk: "Влучно!" },
+  wrong: { en: "Not this one", uk: "Не та" },
+  levelUp: { en: "Level up!", uk: "Новий рівень!" },
+  summaryTitle: { en: "Nice session!", uk: "Гарне тренування!" },
+  summaryCorrect: { en: "correct", uk: "правильно" },
+  keepPlaying: { en: "Keep playing", uk: "Грати далі" },
+  loadingSound: { en: "Loading the piano…", uk: "Завантажую фортепіано…" },
+  soundFailed: { en: "The piano sound did not load. Check your connection and try again.", uk: "Звук фортепіано не завантажився. Перевір з’єднання і спробуй ще раз." },
   pianoCredit: { en: "Piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0", uk: "Фортепіано: Salamander Grand Piano, Alexander Holm, CC BY 3.0" },
+
+  // Help
+  helpTitle: { en: "How to play", uk: "Як грати" },
+  helpClose: { en: "Got it!", uk: "Зрозуміло!" },
+  helpBattle: {
+    en: "<strong>Monster Defense</strong> — each monster carries a note. Play that note on your sopilka before the monster reaches you. You have 3 lives.",
+    uk: "<strong>Захист від монстрів</strong> — кожен монстр несе ноту. Зіграй її на сопілці, поки він до тебе не дійшов. У тебе 3 життя.",
+  },
+  helpSheet: {
+    en: "<strong>Sheet Music</strong> — notes float along the staff. Play each one when it reaches the yellow lane. The game speeds up when you play cleanly.",
+    uk: "<strong>Ноти з листа</strong> — ноти пливуть нотним станом. Грай кожну, коли вона дійде до жовтої доріжки. Гра пришвидшується, коли ти граєш чисто.",
+  },
+  helpDirection: {
+    en: "<strong>Up or Down</strong> — two piano notes play. Say whether the second is higher or lower. The arrow keys work too.",
+    uk: "<strong>Вгору чи вниз</strong> — звучать дві ноти фортепіано. Скажи, друга вища чи нижча. Стрілки на клавіатурі теж працюють.",
+  },
+  helpFind: {
+    en: "<strong>Find the Note</strong> — one note plays, then several numbered ones. Pick the one that matches. The number keys work too.",
+    uk: "<strong>Знайди ноту</strong> — звучить одна нота, потім кілька пронумерованих. Обери ту саму. Цифри на клавіатурі теж працюють.",
+  },
+  helpAdaptive: {
+    en: "Every game gets harder when you answer right and easier after a mistake. What you missed comes back soon, so you can try it again.",
+    uk: "Кожна гра стає складнішою, коли ти відповідаєш правильно, і легшою після помилки. Те, що не вдалося, скоро повернеться — спробуєш ще раз.",
+  },
+  helpTipsTitle: { en: "Good to know", uk: "Корисно знати" },
+  helpKeys: {
+    en: "<strong>Space</strong> plays the notes again. <strong>Esc</strong> pauses a sopilka game.",
+    uk: "<strong>Пробіл</strong> програє ноти ще раз. <strong>Esc</strong> ставить гру з сопілкою на паузу.",
+  },
+  helpCalibration: {
+    en: "If the game mishears your sopilka, turn on <strong>Tune to my sopilka first</strong> in the settings of the game.",
+    uk: "Якщо гра чує сопілку неправильно, увімкни <strong>Спершу налаштуватися на мою сопілку</strong> в налаштуваннях гри.",
+  },
+  helpPrivacy: {
+    en: "The microphone sound is analysed on your device and is not sent anywhere.",
+    uk: "Звук із мікрофона аналізується на твоєму пристрої й нікуди не надсилається.",
+  },
 } as const;
 
 export type TranslationKey = keyof typeof translations;

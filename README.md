@@ -16,10 +16,10 @@ In both games a note that you got wrong comes back a few notes later.
 
 ### Ear training (no instrument)
 
-- **Up or Down** — two piano notes play. Is the second one higher or lower? The interval shrinks from an octave down to a fraction of a semitone.
-- **Find the Note** — a target note plays, then 2 to 5 numbered notes. Which one is the target? The candidates grow in number and move closer together.
+- **Up or Down** — two piano notes play. Is the second one higher or lower? The smallest interval shrinks from a fourth down to a half step.
+- **Find the Note** — a target note plays, then 3 to 5 numbered notes. Which one is the target? The candidates grow in number and move closer together, down to a half step.
 
-Two correct answers in a row make the game harder and one mistake makes it easier. A round that you got wrong comes back 3 rounds later with other notes, and once more 10 rounds after you get it right. The level is saved between visits.
+Each session climbs one level per correct answer until the first mistake. After that, two correct answers in a row make the game harder and one mistake makes it easier. A round that you got wrong comes back 3 rounds later with other notes, and once more 10 rounds after you get it right. The level is saved between visits.
 
 ## Setup
 
@@ -49,6 +49,8 @@ bun run preview
 - @tonaljs/tonal (music theory)
 
 ## Credits
+
+Typeface: [Nunito](https://github.com/googlefonts/nunito) by Vernon Adams and others, SIL Open Font License 1.1. The files are in `src/fonts/`.
 
 Piano samples: [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) by Alexander Holm, CC BY 3.0. The files in `public/piano/` are shortened mono MP3 copies.
 

@@ -31,7 +31,14 @@ Deployed to GitHub Pages at `/sopilka-notes/` (base path in `vite.config.ts`). T
 | Up or Down | buttons, piano sound | `src/ear/earGame.ts` (`directionGame`) |
 | Find the Note | buttons, piano sound | `src/ear/earGame.ts` (`findGame`) |
 
-Rhythm mode is hidden. `src/game/RhythmEngine.ts` and `src/audio/Metronome.ts` are kept for when it is finished; it has no renderer and no menu entry.
+## Look
+
+Soft pastel stickers: lilac ground, dark ink text, pastel cards with a darker edge below. The palette is the CSS variables at the top of `src/style.css`; `COLORS` in `src/render/draw.ts` repeats it for the canvas.
+
+- `src/fonts/` — Nunito (SIL Open Font License), shipped with the site. No request goes to a font server.
+- `src/icons.ts` — every icon, as inline SVG line drawings. Do not use emoji or symbol characters for icons: they look different on every device.
+- `src/audio/sfx.ts` — short synthesized sounds for answers and results. They must not play while the microphone listens, because the pitch detector would hear them as notes.
+- All interface text is in `src/i18n.ts`, in Ukrainian and English. The Ukrainian text addresses the player as "ти".
 
 ## Architecture
 

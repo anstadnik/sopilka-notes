@@ -1,7 +1,9 @@
 import "./style.css";
 import { directionGame, findGame, startEarGame } from "./ear/earGame.ts";
+import { isMuted, setMuted } from "./audio/sfx.ts";
 import { getLang, setLang, t, type TranslationKey } from "./i18n.ts";
-import { startMicGame, type MicMode } from "./micGame.ts";
+import { icon, type IconName } from "./icons.ts";
+import { startMicGame, type MicGameOptions, type MicMode } from "./micGame.ts";
 import { MusicEngine } from "./music/MusicEngine.ts";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
@@ -18,18 +20,10 @@ const setting = (key: string, fallback: string) => localStorage.getItem(`sopilka
 const saveSetting = (key: string, value: string) => localStorage.setItem(`sopilka-${key}`, value);
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-// Line drawings on a 64 x 64 grid; the stylesheet sets the stroke.
-const ICONS = {
-  battle: '<path d="M10 52V30a22 22 0 0 1 44 0v22l-7-6-7 6-8-6-8 6-7-6z"/><circle cx="24" cy="29" r="4"/><circle cx="40" cy="29" r="4"/>',
-  sheet: '<path d="M6 20h52M6 30h52M6 40h52M6 50h52"/><circle cx="20" cy="40" r="5"/><path d="M25 40V16"/><circle cx="42" cy="30" r="5"/><path d="M47 30V8"/>',
-  direction: '<path d="M20 50V16M10 27l10-11 10 11M44 14v34M34 37l10 11 10-11"/>',
-  find: '<circle cx="12" cy="22" r="7"/><circle cx="32" cy="22" r="7"/><circle cx="52" cy="22" r="7"/><circle cx="22" cy="46" r="7"/><circle cx="42" cy="46" r="7"/><path d="M29 22l2.5 2.5 4-5"/>',
-};
-
-function card(game: keyof typeof ICONS, title: TranslationKey, text: TranslationKey): string {
+function card(game: IconName, title: TranslationKey, text: TranslationKey): string {
   return `
     <button class="card" data-game="${game}">
-      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 64 64">${ICONS[game]}</svg></span>
+      <span class="card-icon">${icon(game)}</span>
       <span class="card-title">${t(title)}</span>
       <span class="card-text">${t(text)}</span>
     </button>`;
@@ -43,6 +37,7 @@ function showHome(): void {
       <div class="title-row">
         <h1>${t("title")}</h1>
         <div class="title-buttons">
+          <button id="sound-btn" class="title-icon-btn"></button>
           <button id="help-btn" class="title-icon-btn" aria-label="${t("helpTitle")}">?</button>
           <button id="lang-btn" class="title-icon-btn dark" aria-label="Language">${getLang() === "uk" ? "English" : "Українська"}</button>
         </div>
@@ -69,21 +64,11 @@ function showHome(): void {
       <div class="help-modal">
         <h2>${t("helpTitle")}</h2>
         <div class="help-body">
-          <p>${t("helpIntro")}</p>
-          <h3>${t("helpBattleTitle")}</h3>
-          <p>${t("helpBattleDesc")}</p>
-          <h3>${t("helpSheetTitle")}</h3>
-          <p>${t("helpSheetDesc")}</p>
+          ${(["helpBattle", "helpSheet", "helpDirection", "helpFind"] as const).map((key) => `<p>${t(key)}</p>`).join("")}
+          <p>${t("helpAdaptive")}</p>
+          <h3>${t("helpTipsTitle")}</h3>
           <ul>
-            ${(["helpKeyDesc", "helpModeDesc", "helpFullRangeDesc", "helpCalibrationDesc", "helpCompeteDesc",
-                "helpPauseDesc", "helpWaitToggleDesc", "helpLabelsDesc", "helpHintsDesc"] as const)
-              .map((key) => `<li>${t(key)}</li>`).join("")}
-          </ul>
-          <h3>${t("helpEarTitle")}</h3>
-          <ul>
-            <li>${t("helpDirectionDesc")}</li>
-            <li>${t("helpFindDesc")}</li>
-            <li>${t("helpAdaptiveDesc")}</li>
+            ${(["helpKeys", "helpCalibration", "helpPrivacy"] as const).map((key) => `<li>${t(key)}</li>`).join("")}
           </ul>
         </div>
         <button id="help-close-btn" class="primary-btn">${t("helpClose")}</button>
@@ -97,6 +82,16 @@ function showHome(): void {
   helpOverlay.addEventListener("click", (event) => {
     if (event.target === helpOverlay) helpOverlay.hidden = true;
   });
+  const soundButton = element("sound-btn");
+  const showSound = () => {
+    soundButton.innerHTML = icon(isMuted() ? "mute" : "sound");
+    soundButton.setAttribute("aria-label", t(isMuted() ? "soundOff" : "soundOn"));
+  };
+  soundButton.addEventListener("click", () => {
+    setMuted(!isMuted());
+    showSound();
+  });
+  showSound();
   element("lang-btn").addEventListener("click", () => {
     setLang(getLang() === "uk" ? "en" : "uk");
     showHome();
@@ -118,7 +113,7 @@ function showSetup(mode: MicMode): void {
   app.innerHTML = `
     <div class="screen">
       <div class="title-row">
-        <button id="back-btn" class="title-icon-btn" aria-label="${t("menu")}">←</button>
+        <button id="back-btn" class="title-icon-btn" aria-label="${t("menu")}">${icon("back")}</button>
         <h1>${t(mode === "battle" ? "monsterDefense" : "sheetMusic")}</h1>
       </div>
       <div class="settings">
@@ -154,6 +149,7 @@ function showSetup(mode: MicMode): void {
         </div>
       </details>
       <button id="start-btn" class="primary-btn">${t("startBtn")}</button>
+      <p class="hint">${t("micNote")}</p>
       <p id="setup-error" class="error" role="alert"></p>
     </div>
   `;
@@ -200,11 +196,12 @@ function showSetup(mode: MicMode): void {
     music.setKey(tonic, element<HTMLSelectElement>("mode").value as "major" | "minor");
     music.setRange(fullRange ? SOPILKA_LOW : tonicMidi, fullRange ? SOPILKA_LOW + 24 : tonicMidi + 12);
 
-    const options = {
+    const options: MicGameOptions = {
       mode,
       sessionLength: Number(setting("session-length", "0")),
       calibrate: element<HTMLInputElement>("calibrate").checked,
       onExit: () => showSetup(mode),
+      onAgain: () => void startMicGame(app, music, options).catch(() => showSetup(mode)),
       onBattleOver(points: number) {
         if (playerName && setting("compete", "false") === "true") {
           void import("./leaderboard.ts").then((leaderboard) => leaderboard.addScore(playerName, points, "battle", key));

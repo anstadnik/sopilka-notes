@@ -15,9 +15,10 @@ export interface SheetNote {
   mistake: boolean;
 }
 
-const STOP_X = 120;
+/** Where a note waits for the player in wait mode: the middle of the yellow lane. */
+export const STOP_X = 120;
 const NOTE_SPACING = 60;
-const HIT_LINGER_MS = 400;
+export const HIT_LINGER_MS = 400;
 const MISS_LINGER_MS = 600;
 const PACE_LEVELS = 6;
 const CLEAN_HITS_PER_LEVEL = 5;

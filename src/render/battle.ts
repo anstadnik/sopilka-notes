@@ -9,6 +9,7 @@ import {
   drawStaffNote,
   drawText,
   fillCircle,
+  noteLabel,
   type View,
 } from "./draw.ts";
 import type { Stage } from "./stage.ts";
@@ -50,7 +51,7 @@ export function renderBattle(stage: Stage, battle: BattleEngine, view: View, now
     }
     drawMonster(ctx, monster);
     if (view.showLabels) {
-      drawText(ctx, monster.scaleNote.solfege, monster.x, monster.y + MONSTER_RADIUS + 4, `11px ${FONT}`, COLORS.text, "center");
+      drawText(ctx, noteLabel(monster.scaleNote.solfege), monster.x, monster.y + MONSTER_RADIUS + 5, `800 13px ${FONT}`, COLORS.text, "center");
     }
   }
 
@@ -61,14 +62,16 @@ export function renderBattle(stage: Stage, battle: BattleEngine, view: View, now
     const fromY = playerY - 40;
     const x = playerX + (projectile.toX - playerX) * eased;
     const y = fromY + (projectile.toY - fromY) * eased;
-    fillCircle(ctx, x, y, 12, "rgba(255, 102, 0, 0.3)");
-    fillCircle(ctx, x, y, 8, "rgba(255, 136, 0, 0.6)");
-    fillCircle(ctx, x, y, 4, "#ffcc00");
+    // The shot is a flying note.
+    fillCircle(ctx, x, y, 14, COLORS.butter);
+    fillCircle(ctx, x - 2, y + 3, 5.5, COLORS.text);
+    ctx.fillStyle = COLORS.text;
+    ctx.fillRect(x + 2, y - 9, 2.5, 12);
   }
 
   const nearest = battle.nearest();
   if (view.showFingering && nearest) {
-    drawFingeringHint(stage, nearest.scaleNote.midi, height / 2 - FINGERING_HINT_HEIGHT / 2);
+    drawFingeringHint(stage, nearest.scaleNote.midi, nearest.scaleNote.solfege, height / 2 - FINGERING_HINT_HEIGHT / 2);
   }
 
   drawHud(stage, battle.score, view, true, nowMs);

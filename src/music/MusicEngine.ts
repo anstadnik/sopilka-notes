@@ -144,20 +144,4 @@ export class MusicEngine {
     this._visitCounts[idx]++;
     return { note: this._notes[idx], index: idx };
   }
-
-  staffPositionForMidi(midi: number): number | null {
-    const note = this.noteForMidi(midi);
-    return note ? note.staffPosition : null;
-  }
-
-  /** MIDI number of the tonic in the lowest octave of the current range */
-  tonicMidi(): number | null {
-    const m = Note.midi(this._tonic + "4");
-    if (m == null) return null;
-    // Find the tonic closest to _lowMidi (at or above it)
-    let midi = m;
-    while (midi < this._lowMidi) midi += 12;
-    while (midi - 12 >= this._lowMidi) midi -= 12;
-    return midi;
-  }
 }

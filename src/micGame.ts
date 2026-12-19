@@ -1,12 +1,14 @@
 import { AudioEngine } from "./audio/AudioEngine.ts";
 import { PitchEngine } from "./audio/PitchEngine.ts";
+import { sfx } from "./audio/sfx.ts";
 import { BattleEngine } from "./game/BattleEngine.ts";
 import type { Score } from "./game/Score.ts";
 import { SheetEngine } from "./game/SheetEngine.ts";
 import { t, type TranslationKey } from "./i18n.ts";
+import { icon } from "./icons.ts";
 import type { MusicEngine } from "./music/MusicEngine.ts";
 import { renderBattle } from "./render/battle.ts";
-import type { View } from "./render/draw.ts";
+import { noteLabel, type View } from "./render/draw.ts";
 import { renderSheet } from "./render/sheet.ts";
 import { createStage, type Stage } from "./render/stage.ts";
 
@@ -18,6 +20,8 @@ export interface MicGameOptions {
   sessionLength: number;
   calibrate: boolean;
   onExit(): void;
+  /** Called when the player asks for another game with the same settings. */
+  onAgain(): void;
   /** Called once when a battle ends, with the final score. */
   onBattleOver(points: number): void;
 }
@@ -44,38 +48,53 @@ export async function startMicGame(root: HTMLElement, music: MusicEngine, option
   let stage: Stage | null = null;
   let frame = 0;
 
-  function exit(): void {
+  function stop(): void {
     abort.abort();
     cancelAnimationFrame(frame);
     stage?.destroy();
     audio.stop();
+  }
+
+  function exit(): void {
+    stop();
     options.onExit();
   }
 
   root.innerHTML = `
     <div id="calibration-screen" hidden>
-      <h2>${t("calibration")}</h2>
-      <p id="cal-step"></p>
-      <p id="cal-instruction">${t("calPlayAndHold")}</p>
-      <p id="cal-status" class="hint"></p>
-      <div class="progress-bar"><div id="cal-progress" class="progress-fill"></div></div>
-      <p id="cal-detected"></p>
-      <button id="cal-exit" class="game-btn">← ${t("menu")}</button>
+      <div class="result-card">
+        <h2>${t("calibration")}</h2>
+        <p id="cal-step" class="ear-level"></p>
+        <p id="cal-instruction">${t("calPlayAndHold")}</p>
+        <div class="progress-bar"><div id="cal-progress" class="progress-fill"></div></div>
+        <p id="cal-status" class="hint"></p>
+        <p id="cal-detected" class="hint"></p>
+      </div>
+      <button id="cal-exit" class="game-btn">${icon("back")}${t("menu")}</button>
     </div>
     <div id="game-container" hidden>
       <div class="game-btn-bar">
-        <button id="pause-btn" class="game-btn">${t("pause")}</button>
+        <button id="pause-btn" class="game-btn">${icon("pause")}${t("pause")}</button>
         <div id="toggles" class="game-btn-right"></div>
       </div>
       <div id="pause-overlay" class="overlay" hidden>
-        <h2>${t("paused")}</h2>
-        <button id="resume-btn" class="pause-menu-btn">${t("resume")}</button>
-        <button id="exit-btn" class="pause-menu-btn exit">${t("exitToMenu")}</button>
+        <div class="result-card">
+          <h2>${t("pause")}</h2>
+          <div id="pause-switches"></div>
+          <button id="resume-btn" class="primary-btn">${t("resume")}</button>
+          <button id="exit-btn" class="game-btn">${t("exitToMenu")}</button>
+        </div>
       </div>
       <div id="results-overlay" class="overlay" hidden>
-        <h2 id="results-title"></h2>
-        <div id="results-stats" class="results-stats"></div>
-        <button id="results-exit-btn" class="pause-menu-btn">${t("exitToMenu")}</button>
+        <div class="result-card">
+          <span class="result-badge">${icon("star")}</span>
+          <h2 id="results-title"></h2>
+          <p id="results-record" class="record-badge" hidden>${t("newRecord")}</p>
+          <p id="results-score" class="result-score"></p>
+          <div id="results-stats" class="stat-tiles"></div>
+          <button id="results-again-btn" class="primary-btn">${t("playAgain")}</button>
+          <button id="results-exit-btn" class="game-btn">${t("exitToMenu")}</button>
+        </div>
       </div>
     </div>
   `;
@@ -98,12 +117,14 @@ export async function startMicGame(root: HTMLElement, music: MusicEngine, option
     showFingering: true,
   };
 
-  function addToggle(onKey: TranslationKey, offKey: TranslationKey, initial: boolean, apply: (on: boolean) => void): void {
+  function addSwitch(label: TranslationKey, initial: boolean, apply: (on: boolean) => void): void {
     let on = initial;
     const button = document.createElement("button");
-    button.className = "game-btn";
+    button.className = "game-btn switch";
+    button.setAttribute("role", "switch");
+    button.append(t(label), Object.assign(document.createElement("span"), { className: "switch-track" }));
     const show = () => {
-      button.textContent = t(on ? onKey : offKey);
+      button.setAttribute("aria-checked", String(on));
       apply(on);
     };
     button.addEventListener("click", () => {
@@ -114,12 +135,15 @@ export async function startMicGame(root: HTMLElement, music: MusicEngine, option
     element("toggles").append(button);
   }
 
+  // A phone has no room for the switches next to the game, so they go on the pause card.
+  if (matchMedia("(max-width: 600px)").matches) element("pause-switches").append(element("toggles"));
+
   let running: Running;
   if (options.mode === "sheet") {
     const game = new SheetEngine(music);
     game.sessionLength = options.sessionLength;
-    addToggle("modeWait", "modeScroll", true, (on) => (game.waitMode = on));
-    addToggle("cleanOn", "cleanOff", false, (on) => (game.cleanMode = on));
+    addSwitch("switchWait", true, (on) => (game.waitMode = on));
+    addSwitch("switchLives", false, (on) => (game.cleanMode = on));
     running = {
       score: game.score,
       update(dt, nowMs, { width }) {
@@ -143,8 +167,8 @@ export async function startMicGame(root: HTMLElement, music: MusicEngine, option
       finished: () => battle.over,
     };
   }
-  addToggle("labelsOn", "labelsOff", true, (on) => (view.showLabels = on));
-  addToggle("hintsOn", "hintsOff", true, (on) => (view.showFingering = on));
+  addSwitch("switchLabels", true, (on) => (view.showLabels = on));
+  addSwitch("switchHints", true, (on) => (view.showFingering = on));
 
   // The game clock stops while the game is paused, so nothing moves or times out during a pause.
   let clockMs = 0;
@@ -160,20 +184,36 @@ export async function startMicGame(root: HTMLElement, music: MusicEngine, option
 
   function showResults(): void {
     const { score } = running;
-    const lines = [`${t("notesHit")}: ${score.hits}`];
+    const bestKey = `sopilka-best-${options.mode}`;
+    const best = Number(localStorage.getItem(bestKey) ?? 0);
+    const isRecord = score.points > best;
+    if (isRecord) localStorage.setItem(bestKey, String(score.points));
+
+    const tiles: [value: string, label: string][] = [[String(score.hits), t("notesHit")]];
     if (options.mode === "sheet") {
       const total = score.hits + score.misses;
-      lines.push(`${t("notesMissed")}: ${score.misses}`);
-      lines.push(`${t("accuracy")}: ${total > 0 ? ((score.hits / total) * 100).toFixed(1) : "0"}%`);
+      tiles.push([String(score.misses), t("notesMissed")]);
+      tiles.push([`${total > 0 ? Math.round((score.hits / total) * 100) : 0}%`, t("accuracy")]);
     } else {
       options.onBattleOver(score.points);
     }
-    lines.push(`${t("longestCombo")}: ${score.maxCombo}`, `${t("score")} ${score.points}`);
+    tiles.push([String(score.maxCombo), t("longestCombo")], [String(Math.max(best, score.points)), t("bestScore")]);
     element("results-title").textContent = score.gameOver ? t("gameOver") : t("sessionComplete");
+    element("results-record").hidden = !isRecord;
+    element("results-score").textContent = `${t("score")}: ${score.points}`;
     element("results-stats").replaceChildren(
-      ...lines.map((text) => Object.assign(document.createElement("p"), { textContent: text })),
+      ...tiles.map(([value, label]) => {
+        const tile = document.createElement("div");
+        tile.className = "stat-tile";
+        tile.append(Object.assign(document.createElement("strong"), { textContent: value }), label);
+        return tile;
+      }),
     );
     element("results-overlay").hidden = false;
+    // The microphone is off by now, so a sound cannot be mistaken for a note.
+    audio.stop();
+    if (isRecord || !score.gameOver) sfx.fanfare();
+    else sfx.gameOver();
   }
 
   pitch.setOnLock((note) => running.play(note.midi, clockMs));
@@ -181,6 +221,10 @@ export async function startMicGame(root: HTMLElement, music: MusicEngine, option
   element("resume-btn").addEventListener("click", togglePause);
   element("exit-btn").addEventListener("click", exit);
   element("results-exit-btn").addEventListener("click", exit);
+  element("results-again-btn").addEventListener("click", () => {
+    stop();
+    options.onAgain();
+  });
   document.addEventListener(
     "keydown",
     (event) => {
@@ -233,7 +277,7 @@ async function calibrate(
       // The raw pitch can be one semitone off before calibration, so the neighbours are tried too.
       const exact = music.noteForMidi(result.midiNearest)?.solfege;
       const near = (music.noteForMidi(result.midiNearest - 1) ?? music.noteForMidi(result.midiNearest + 1))?.solfege;
-      const name = exact ?? (near ? `${near}?` : result.noteName);
+      const name = exact ? noteLabel(exact) : near ? `${noteLabel(near)}?` : result.noteName;
       element("cal-detected").textContent = `${t("calHearing")} ${name} (${result.freq.toFixed(0)} Hz)`;
     } else {
       element("cal-detected").textContent = t("calListening");
@@ -246,7 +290,7 @@ async function calibrate(
   for (const [index, note] of notes.entries()) {
     element("cal-step").textContent = `${t("calNote")} ${index + 1} / ${notes.length}`;
     const prettyName = note.name.replace(/b/g, "♭").replace(/#/g, "♯");
-    element("cal-note").textContent = `${note.solfege} (${prettyName})`;
+    element("cal-note").textContent = `${noteLabel(note.solfege)} (${prettyName})`;
     offsets.set(note.midi, (await pitch.calibrateNote(note.midi)) - note.midi);
   }
 

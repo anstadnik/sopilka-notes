@@ -1,6 +1,6 @@
 import type { LockedNote, PitchResult } from "../audio/PitchEngine.ts";
 import type { Score } from "../game/Score.ts";
-import { t } from "../i18n.ts";
+import { getLang, t } from "../i18n.ts";
 import { getFingering } from "../music/fingerings.ts";
 import type { ScaleNote } from "../music/MusicEngine.ts";
 import type { Stage } from "./stage.ts";
@@ -21,6 +21,9 @@ export const COLORS = {
   mint: "#c9f2dc",
   mintEdge: "#86d4ac",
   track: "#d8cef7",
+  pink: "#ffd6e0",
+  pinkEdge: "#f29bb4",
+  skyEdge: "#8db9f2",
 };
 
 export const FONT = "Nunito, ui-rounded, system-ui, sans-serif";
@@ -37,7 +40,7 @@ export interface View {
 /** Height of the HUD block in the top-left corner, lives included. */
 export const HUD_BOTTOM = 124;
 
-const MILESTONE_MS = 1200;
+const MILESTONE_MS = 1400;
 
 export function drawText(
   ctx: CanvasRenderingContext2D,
@@ -122,47 +125,106 @@ export function drawStaffNote(
   }
 }
 
+// ---- Shapes ----
+
+export function fillRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+  color: string,
+): void {
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, radius);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function drawHeart(ctx: CanvasRenderingContext2D, centerX: number, centerY: number, size: number, filled: boolean): void {
+  const half = size / 2;
+  ctx.beginPath();
+  ctx.moveTo(centerX, centerY + half * 0.9);
+  ctx.bezierCurveTo(centerX - half * 1.7, centerY - half * 0.1, centerX - half * 0.8, centerY - half * 1.4, centerX, centerY - half * 0.4);
+  ctx.bezierCurveTo(centerX + half * 0.8, centerY - half * 1.4, centerX + half * 1.7, centerY - half * 0.1, centerX, centerY + half * 0.9);
+  ctx.closePath();
+  ctx.fillStyle = filled ? COLORS.bad : COLORS.panel;
+  ctx.fill();
+  ctx.strokeStyle = filled ? COLORS.bad : COLORS.track;
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = "round";
+  ctx.stroke();
+}
+
+// A treble clef as one stroke on a 40 x 100 grid. The curl sits on y = 62, which goes on the G line.
+const CLEF = new Path2D("M13 88C13 97 27 97 25 86L17 18C15 6 26 0 28 10C30 22 6 36 6 56C6 70 18 76 26 72C36 67 34 52 24 52C15 52 13 64 21 66");
+const CLEF_G_LINE = 62;
+
+/** Draws a treble clef on a staff whose top line is at `top`. `x` is the left edge of the clef. */
+export function drawClef(ctx: CanvasRenderingContext2D, x: number, top: number, gap: number): void {
+  const scale = (gap * 7.4) / 100;
+  ctx.save();
+  ctx.translate(x, top + 3 * gap - CLEF_G_LINE * scale);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = COLORS.staff;
+  ctx.lineWidth = 3.6;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke(CLEF);
+  fillCircle(ctx, 14, 87, 4.5, COLORS.staff);
+  ctx.restore();
+}
+
+const SOLFEGE_UK: Record<string, string> = { do: "до", re: "ре", mi: "мі", fa: "фа", sol: "соль", la: "ля", ti: "сі" };
+
+/** A note name for the screen: Ukrainian syllables in the Ukrainian interface, and real flat and sharp signs. */
+export function noteLabel(solfege: string): string {
+  const match = /^([a-z]+)(.*)$/.exec(solfege);
+  if (!match) return solfege;
+  const syllable = getLang() === "uk" ? (SOLFEGE_UK[match[1]] ?? match[1]) : match[1];
+  return syllable + match[2].replace(/b/g, "♭").replace(/#/g, "♯");
+}
+
 // ---- Fingering ----
 
-const FINGERING_SCALE = 1.5;
+const FINGERING_SCALE = 1.7;
 const FINGERING_HEIGHT = 80 * FINGERING_SCALE;
-/** Space that the fingering hint takes below its top, octave label included. */
-export const FINGERING_HINT_HEIGHT = FINGERING_HEIGHT + 30;
+const FINGERING_CARD_WIDTH = 112;
+/** Height of the fingering card: the note name, the two views of the sopilka and the octave. */
+export const FINGERING_HINT_HEIGHT = FINGERING_HEIGHT + 74;
 
 /**
- * Draws the fingering of `midi` near the right edge: back view (2 thumb holes) on the left,
- * front view (8 finger holes) on the right, as on the standard fingering chart.
+ * Draws a card with the fingering of `midi` near the right edge: back view (2 thumb holes) on the
+ * left, front view (8 finger holes) on the right, as on the standard fingering chart.
  */
-export function drawFingeringHint(stage: Stage, midi: number, top: number): void {
+export function drawFingeringHint(stage: Stage, midi: number, name: string, cardTop: number): void {
   const holes = getFingering(midi);
   if (!holes) return;
   const { ctx } = stage;
   const scale = FINGERING_SCALE;
-  const centerX = stage.width - 60;
+  const centerX = stage.width - 12 - FINGERING_CARD_WIDTH / 2;
+  const top = cardTop + 38;
   const bodyWidth = 16 * scale;
-  const backX = centerX - 3 * scale - bodyWidth / 2;
-  const frontX = centerX + 3 * scale + bodyWidth / 2;
+  const backX = centerX - 4 * scale - bodyWidth / 2;
+  const frontX = centerX + 4 * scale + bodyWidth / 2;
 
+  fillRoundRect(ctx, centerX - FINGERING_CARD_WIDTH / 2, cardTop, FINGERING_CARD_WIDTH, FINGERING_HINT_HEIGHT, 26, COLORS.panel);
+  drawText(ctx, noteLabel(name), centerX, cardTop + 10, `900 18px ${FONT}`, COLORS.text, "center");
   for (const bodyX of [backX, frontX]) {
     ctx.beginPath();
-    ctx.moveTo(bodyX - bodyWidth * 0.3, top);
-    ctx.lineTo(bodyX - bodyWidth / 2, top + 6 * scale);
-    ctx.lineTo(bodyX - bodyWidth / 2, top + FINGERING_HEIGHT);
-    ctx.lineTo(bodyX + bodyWidth / 2, top + FINGERING_HEIGHT);
-    ctx.lineTo(bodyX + bodyWidth / 2, top + 6 * scale);
-    ctx.lineTo(bodyX + bodyWidth * 0.3, top);
-    ctx.closePath();
+    ctx.roundRect(bodyX - bodyWidth / 2, top, bodyWidth, FINGERING_HEIGHT, bodyWidth / 2);
     ctx.fillStyle = COLORS.butter;
     ctx.fill();
     ctx.strokeStyle = COLORS.butterEdge;
-    ctx.lineWidth = scale;
+    ctx.lineWidth = 2;
     ctx.stroke();
   }
   // holes: (10,) = 2 back holes then 8 front holes; 1 = closed, 0 = open, 0.5 = half closed
   holes.forEach((state, index) => {
     const x = index < 2 ? backX : frontX;
-    const y = index < 2 ? top + (12 + index * 12) * scale : top + (8 + (index - 2) * 8.5) * scale;
-    const radius = 3 * scale;
+    const y = index < 2 ? top + (14 + index * 12) * scale : top + (10 + (index - 2) * 8.5) * scale;
+    const radius = 3.2 * scale;
     fillCircle(ctx, x, y, radius, state === 1 ? COLORS.text : COLORS.panel);
     if (state === 0.5) {
       ctx.beginPath();
@@ -173,61 +235,69 @@ export function drawFingeringHint(stage: Stage, midi: number, top: number): void
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
     ctx.strokeStyle = COLORS.text;
-    ctx.lineWidth = 0.8;
+    ctx.lineWidth = 1.5;
     ctx.stroke();
   });
   const octave = midi >= 84 ? 2 : 1;
-  drawText(ctx, `${t("octave")} ${octave}`, centerX, top + FINGERING_HEIGHT + 10, `14px ${FONT}`, COLORS.dim, "center");
+  drawText(ctx, `${octave} ${t("octave")}`, centerX, top + FINGERING_HEIGHT + 10, `800 13px ${FONT}`, COLORS.dim, "center");
 }
 
 // ---- HUD ----
 
-function drawTunerGauge(ctx: CanvasRenderingContext2D, x: number, y: number, cents: number): void {
-  const width = 120;
+function drawTunerGauge(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, cents: number): void {
   const height = 6;
   const clamped = Math.max(-50, Math.min(50, cents));
-  ctx.fillStyle = COLORS.track;
-  ctx.fillRect(x, y, width, height);
-  ctx.fillStyle = COLORS.butterEdge;
-  ctx.fillRect(x + width * 0.2, y, width * 0.6, height);
-  ctx.fillStyle = COLORS.mintEdge;
-  ctx.fillRect(x + width * 0.35, y, width * 0.3, height);
-  drawLine(ctx, x + width / 2, y - 1, x + width / 2, y + height + 1, COLORS.staff, 1);
+  fillRoundRect(ctx, x, y, width, height, 3, COLORS.track);
+  fillRoundRect(ctx, x + width * 0.35, y, width * 0.3, height, 3, COLORS.mintEdge);
   const color = Math.abs(clamped) < 10 ? COLORS.good : Math.abs(clamped) < 25 ? COLORS.warn : COLORS.bad;
-  fillCircle(ctx, x + width / 2 + (clamped / 50) * (width / 2), y + height / 2, 5, color);
+  fillCircle(ctx, x + width / 2 + (clamped / 50) * (width / 2), y + height / 2, 6, color);
 }
 
-/** Draws the detected pitch and the lives (top left), and the score and the combo (top right). */
+const CONFETTI = [COLORS.butterEdge, COLORS.mintEdge, COLORS.pinkEdge, COLORS.skyEdge];
+
+/** A burst of paper bits and the combo number, in the middle of the screen. `progress` runs from 0 to 1. */
+function drawCelebration(ctx: CanvasRenderingContext2D, centerX: number, centerY: number, combo: number, progress: number): void {
+  ctx.globalAlpha = 1 - progress;
+  for (let index = 0; index < 18; index++) {
+    const angle = (index / 18) * Math.PI * 2 + index;
+    const distance = progress * (90 + (index % 3) * 40);
+    ctx.save();
+    ctx.translate(centerX + Math.cos(angle) * distance, centerY + Math.sin(angle) * distance + progress * progress * 70);
+    ctx.rotate(angle + progress * 6);
+    ctx.fillStyle = CONFETTI[index % CONFETTI.length];
+    ctx.fillRect(-6, -3, 12, 6);
+    ctx.restore();
+  }
+  drawText(ctx, `×${combo}`, centerX, centerY, `900 ${48 + progress * 30}px ${FONT}`, COLORS.text, "center", "middle");
+  ctx.globalAlpha = 1;
+}
+
+/** Draws what the game hears and the lives (top left), and the score and the combo (top right). */
 export function drawHud(stage: Stage, score: Score, view: View, showLives: boolean, nowMs: number): void {
   const { ctx, width, height } = stage;
   const { pitch, locked } = view;
 
-  const name = pitch ? (view.solfege(pitch.midiNearest) ?? pitch.noteName) : "--";
-  // The note turns green once it is held long enough to count as played.
-  drawText(ctx, `${t("note")} ${name}`, 10, 10, `${locked ? "bold " : ""}18px ${FONT}`, locked ? COLORS.good : COLORS.text);
-  const cents = pitch ? `${pitch.cents > 0 ? "+" : ""}${pitch.cents.toFixed(0)}` : "--";
-  drawText(ctx, `${t("cents")} ${cents}`, 10, 36, `14px ${FONT}`, COLORS.dim);
-  if (pitch) drawTunerGauge(ctx, 10, 62, pitch.cents);
+  // The tile turns mint once the note is held long enough to count as played.
+  fillRoundRect(ctx, 10, 10, 136, 70, 22, locked ? COLORS.mint : COLORS.panel);
+  drawText(ctx, t("hear").toUpperCase(), 26, 19, `800 11px ${FONT}`, COLORS.dim);
+  const name = pitch ? noteLabel(view.solfege(pitch.midiNearest) ?? pitch.noteName.replace("#", "♯")) : "–";
+  drawText(ctx, name, 26, 31, `900 24px ${FONT}`, COLORS.text);
+  if (pitch) drawTunerGauge(ctx, 26, 64, 104, pitch.cents);
   if (showLives) {
-    const hearts = "♥".repeat(Math.max(0, score.lives)) + "♡".repeat(Math.max(0, 3 - score.lives));
-    drawText(ctx, hearts, 10, 84, "26px sans-serif", COLORS.bad);
+    for (let index = 0; index < 3; index++) drawHeart(ctx, 26 + index * 30, 102, 22, index < score.lives);
   }
 
-  const narrow = width < 480;
-  drawText(ctx, `${t("score")} ${score.points}`, width - 10, 10, `bold ${narrow ? 16 : 22}px ${FONT}`, COLORS.gold, "right");
-  const milestoneProgress = (nowMs - score.milestoneTime) / MILESTONE_MS;
-  const celebrating = milestoneProgress < 1;
+  fillRoundRect(ctx, width - 146, 10, 136, 58, 22, COLORS.butter);
+  drawText(ctx, t("score").toUpperCase(), width - 130, 19, `800 11px ${FONT}`, COLORS.dim);
+  drawText(ctx, String(score.points), width - 130, 31, `900 24px ${FONT}`, COLORS.text);
   if (score.combo > 1) {
-    const size = 16 * (celebrating ? 1 + (1 - milestoneProgress) * 1.5 : 1);
-    drawText(ctx, `x${score.combo} ${t("combo")}`, width - 10, 38, `${size}px ${FONT}`, COLORS.combo, "right");
+    const label = `×${score.combo}`;
+    ctx.font = `900 18px ${FONT}`;
+    const tileWidth = ctx.measureText(label).width + 32;
+    const tileRight = width - 154;
+    fillRoundRect(ctx, tileRight - tileWidth, 21, tileWidth, 36, 18, COLORS.pink);
+    drawText(ctx, label, tileRight - tileWidth / 2, 39, `900 18px ${FONT}`, COLORS.text, "center", "middle");
   }
-  if (celebrating) {
-    ctx.globalAlpha = 1 - milestoneProgress;
-    for (let index = 0; index < 8; index++) {
-      const angle = (index / 8) * Math.PI * 2;
-      const distance = milestoneProgress * 80;
-      fillCircle(ctx, width / 2 + Math.cos(angle) * distance, height / 2 + Math.sin(angle) * distance, 3, COLORS.gold);
-    }
-    ctx.globalAlpha = 1;
-  }
+  const milestoneProgress = (nowMs - score.milestoneTime) / MILESTONE_MS;
+  if (milestoneProgress < 1) drawCelebration(ctx, width / 2, height / 2, score.milestone, milestoneProgress);
 }
