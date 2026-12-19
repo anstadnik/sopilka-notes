@@ -22,7 +22,11 @@ const NOTE_NAMES = [
 
 const CONFIDENCE_THRESHOLD = 0.80;
 const RMS_THRESHOLD = 0.01;
-const LOCK_FRAMES = 8;
+// A note counts as played after it stays stable this long. Time, not frames, so that
+// the game behaves the same on 60 Hz and 120 Hz screens.
+const LOCK_MS = 120;
+// A stable note survives unstable or silent frames for this long.
+const DROPOUT_MS = 35;
 const CENTS_WINDOW = 35;
 const CAL_SAMPLES_NEEDED = 15;
 
@@ -35,11 +39,12 @@ type CalState = {
 
 export class PitchEngine {
   private detector: PitchDetector<Float32Array> | null = null;
-  private history: (PitchResult | null)[] = [];
+  private candidateMidi: number | null = null;
+  private candidateStart = 0;
+  private candidateSeen = 0;
   private _lockedNote: LockedNote | null = null;
   private _lastResult: PitchResult | null = null;
   private onLock: ((note: LockedNote) => void) | null = null;
-  private prevLockedMidi: number | null = null;
   private _noteOffsets: Map<number, number> = new Map(); // midi -> offset in semitones
   private _cal: CalState | null = null;
 
@@ -104,7 +109,7 @@ export class PitchEngine {
     });
   }
 
-  update(audio: AudioEngine): void {
+  update(audio: AudioEngine, nowMs: number): void {
     const buf = audio.getBuffer();
     if (!this.detector || this.detector.inputLength !== buf.length) {
       this.detector = PitchDetector.forFloat32Array(buf.length);
@@ -119,14 +124,11 @@ export class PitchEngine {
 
     if (rms < RMS_THRESHOLD || confidence < CONFIDENCE_THRESHOLD || freq < 50) {
       this._lastResult = null;
-      this.history.push(null);
-      if (this.history.length > LOCK_FRAMES) this.history.shift();
       if (this._cal) {
         // Silence counts as "not playing the previous note" — advance past gap
         if (this._cal.phase === "gap") this._cal.phase = "waiting";
       } else {
-        this._lockedNote = null;
-        this.prevLockedMidi = null;
+        this.track(null, nowMs);
       }
       return;
     }
@@ -194,43 +196,26 @@ export class PitchEngine {
     };
 
     this._lastResult = result;
-    this.history.push(result);
-    if (this.history.length > LOCK_FRAMES) this.history.shift();
-
-    this.checkLock();
+    this.track(result, nowMs);
   }
 
-  private checkLock(): void {
-    if (this.history.length < LOCK_FRAMES) {
+  private track(result: PitchResult | null, nowMs: number): void {
+    const stable = result !== null && Math.abs(result.cents) < CENTS_WINDOW;
+    if (stable && result.midiNearest === this.candidateMidi) {
+      this.candidateSeen = nowMs;
+    } else if (stable) {
+      this.candidateMidi = result.midiNearest;
+      this.candidateStart = nowMs;
+      this.candidateSeen = nowMs;
       this._lockedNote = null;
-      return;
+    } else if (nowMs - this.candidateSeen > DROPOUT_MS) {
+      this.candidateMidi = null;
+      this._lockedNote = null;
     }
 
-    const recent = this.history.slice(-LOCK_FRAMES);
-    const validResults = recent.filter((r): r is PitchResult => r !== null);
-
-    if (validResults.length < LOCK_FRAMES - 1) {
-      this._lockedNote = null;
-      this.prevLockedMidi = null;
-      return;
-    }
-
-    const targetMidi = validResults[0].midiNearest;
-    const allMatch = validResults.every(
-      (r) => r.midiNearest === targetMidi && Math.abs(r.cents) < CENTS_WINDOW
-    );
-
-    if (allMatch) {
-      const noteName = validResults[0].noteName;
-      this._lockedNote = { midi: targetMidi, noteName };
-
-      if (this.prevLockedMidi !== targetMidi) {
-        this.prevLockedMidi = targetMidi;
-        this.onLock?.({ midi: targetMidi, noteName });
-      }
-    } else {
-      this._lockedNote = null;
-      this.prevLockedMidi = null;
+    if (stable && this.candidateMidi !== null && !this._lockedNote && nowMs - this.candidateStart >= LOCK_MS) {
+      this._lockedNote = { midi: this.candidateMidi, noteName: result.noteName };
+      this.onLock?.(this._lockedNote);
     }
   }
 }

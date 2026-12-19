@@ -6,19 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "bun test"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
-    "vite": "^8.0.0-beta.13"
-  },
-  "overrides": {
-    "vite": "^8.0.0-beta.13"
+    "vite": "8.4.2"
   },
   "dependencies": {
     "@tonaljs/tonal": "^4.10.0",
     "firebase": "^12.9.0",
-    "pitchy": "^4.1.0",
-    "pixi.js": "^8.16.0"
+    "pitchy": "^4.1.0"
   }
 }

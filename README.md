@@ -1,19 +1,25 @@
 # Sopilka Notes
 [![Deploy to GitHub Pages](https://github.com/anstadnik/sopilka-notes/actions/workflows/deploy.yml/badge.svg)](https://github.com/anstadnik/sopilka-notes/actions/workflows/deploy.yml)
 
-A browser-based practice game for the [sopilka](https://en.wikipedia.org/wiki/Sopilka) (Ukrainian flute). Play notes into your microphone to hit targets — in sheet music mode or monster defense mode.
+Browser games for learning the [sopilka](https://en.wikipedia.org/wiki/Sopilka) (Ukrainian flute) and for training your ear.
 
-## How to play
+## Games
 
-1. Select key, mode, and game type
-2. Calibrate by playing each note of the scale when prompted
-3. Play!
+### Sopilka games (need a sopilka and a microphone)
 
-### Sheet Music mode
-Notes scroll across a staff from right to left. Play the correct note on your sopilka to hit each one. Supports wait mode (pauses until you play) and scroll mode (notes keep moving).
+Pick a key, press Start, and play. Calibration is optional: turn it on if notes are not detected well.
 
-### Monster Defense mode
-Monsters approach your character from all directions. Each monster carries a mini staff showing which note kills it. Play the note to fire a projectile. You have 3 lives — don't let them reach you! Monsters speed up as your score grows.
+- **Monster Defense** — monsters approach your character. Each one carries a mini staff with the note that stops it. You have 3 lives, and the monsters speed up as you score.
+- **Sheet Music** — notes scroll across a staff from right to left. Wait mode stops until you play the next note; scroll mode keeps moving. The scroll gets faster after a clean run and slower after a mistake.
+
+In both games a note that you got wrong comes back a few notes later.
+
+### Ear training (no instrument)
+
+- **Up or Down** — two piano notes play. Is the second one higher or lower? The interval shrinks from an octave down to a fraction of a semitone.
+- **Find the Note** — a target note plays, then 2 to 5 numbered notes. Which one is the target? The candidates grow in number and move closer together.
+
+Two correct answers in a row make the game harder and one mistake makes it easier. A round that you got wrong comes back 3 rounds later with other notes, and once more 10 rounds after you get it right. The level is saved between visits.
 
 ## Setup
 
@@ -22,7 +28,11 @@ bun install
 bun run dev
 ```
 
-Requires a microphone. Works best in Chrome/Edge (Web Audio API + getUserMedia).
+The sopilka games need a microphone. Works best in Chrome/Edge (Web Audio API + getUserMedia).
+
+```
+bun test
+```
 
 ## Build
 
@@ -34,9 +44,13 @@ bun run preview
 ## Tech stack
 
 - TypeScript + Vite
-- PixiJS (rendering)
+- Canvas 2D (rendering)
 - pitchy (pitch detection)
 - @tonaljs/tonal (music theory)
+
+## Credits
+
+Piano samples: [Salamander Grand Piano](https://github.com/sfzinstruments/SalamanderGrandPiano) by Alexander Holm, CC BY 3.0. The files in `public/piano/` are shortened mono MP3 copies.
 
 ## License
 

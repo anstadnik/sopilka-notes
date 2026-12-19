@@ -11,8 +11,6 @@ import {
   getDocs,
 } from "firebase/firestore";
 
-const NAME_KEY = "sopilka-player-name";
-
 export interface LeaderboardEntry {
   name: string;
   score: number;
@@ -43,14 +41,6 @@ if (app && recaptchaSiteKey) {
 }
 
 const db = app ? getFirestore(app) : null;
-
-export function getPlayerName(): string {
-  return localStorage.getItem(NAME_KEY) || "";
-}
-
-export function setPlayerName(name: string): void {
-  localStorage.setItem(NAME_KEY, name);
-}
 
 export async function getLeaderboard(key: string): Promise<LeaderboardEntry[]> {
   if (!db) return [];

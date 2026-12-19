@@ -1,37 +1,32 @@
 export class AudioEngine {
+  private stream: MediaStream | null = null;
   private context: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
   private buffer: Float32Array<ArrayBuffer> = new Float32Array(2048);
-  private _sampleRate = 44100;
-
-  get sampleRate(): number {
-    return this._sampleRate;
-  }
+  sampleRate = 44100;
 
   async start(): Promise<void> {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // The browser's speech processing is off: noise suppression treats a steady flute tone as noise.
+    this.stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
     this.context = new AudioContext();
-    this._sampleRate = this.context.sampleRate;
-    const source = this.context.createMediaStreamSource(stream);
+    this.sampleRate = this.context.sampleRate;
     this.analyser = this.context.createAnalyser();
-    this.analyser.fftSize = 2048;
-    source.connect(this.analyser);
-    this.buffer = new Float32Array(this.analyser.fftSize);
+    this.analyser.fftSize = this.buffer.length;
+    this.context.createMediaStreamSource(this.stream).connect(this.analyser);
   }
 
-  getContext(): AudioContext | null {
-    return this.context;
-  }
-
-  getBuffer(): Float32Array {
-    if (this.analyser) {
-      this.analyser.getFloatTimeDomainData(this.buffer);
-    }
+  /** The latest time-domain samples. Shape: (2048,) */
+  getBuffer(): Float32Array<ArrayBuffer> {
+    this.analyser?.getFloatTimeDomainData(this.buffer);
     return this.buffer;
   }
 
   stop(): void {
-    this.context?.close();
+    this.stream?.getTracks().forEach((track) => track.stop());
+    void this.context?.close();
+    this.stream = null;
     this.context = null;
     this.analyser = null;
   }

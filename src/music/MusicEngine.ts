@@ -100,10 +100,6 @@ export class MusicEngine {
     return this._notes.find((n) => n.midi === midi);
   }
 
-  randomNote(): ScaleNote {
-    return this._notes[Math.floor(Math.random() * this._notes.length)];
-  }
-
   private _visitCounts: number[] = [];
 
   resetVisitCounts(): void {

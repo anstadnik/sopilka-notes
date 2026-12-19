@@ -1,0 +1,256 @@
+import { AudioEngine } from "./audio/AudioEngine.ts";
+import { PitchEngine } from "./audio/PitchEngine.ts";
+import { BattleEngine } from "./game/BattleEngine.ts";
+import type { Score } from "./game/Score.ts";
+import { SheetEngine } from "./game/SheetEngine.ts";
+import { t, type TranslationKey } from "./i18n.ts";
+import type { MusicEngine } from "./music/MusicEngine.ts";
+import { renderBattle } from "./render/battle.ts";
+import type { View } from "./render/draw.ts";
+import { renderSheet } from "./render/sheet.ts";
+import { createStage, type Stage } from "./render/stage.ts";
+
+export type MicMode = "sheet" | "battle";
+
+export interface MicGameOptions {
+  mode: MicMode;
+  /** Number of notes in a sheet session. 0 means endless. */
+  sessionLength: number;
+  calibrate: boolean;
+  onExit(): void;
+  /** Called once when a battle ends, with the final score. */
+  onBattleOver(points: number): void;
+}
+
+/** The part of a game mode that the loop needs. */
+interface Running {
+  score: Score;
+  update(dt: number, nowMs: number, stage: Stage): void;
+  play(midi: number, nowMs: number): void;
+  render(stage: Stage, view: View, nowMs: number): void;
+  finished(): boolean;
+}
+
+// A frame longer than this (a hidden tab, a debugger stop) advances the game by this much only.
+const MAX_FRAME_SECONDS = 0.1;
+
+/** Starts a game that listens to the sopilka. Rejects when the microphone is not available. */
+export async function startMicGame(root: HTMLElement, music: MusicEngine, options: MicGameOptions): Promise<void> {
+  const audio = new AudioEngine();
+  await audio.start();
+  const pitch = new PitchEngine();
+  const abort = new AbortController();
+  const { signal } = abort;
+  let stage: Stage | null = null;
+  let frame = 0;
+
+  function exit(): void {
+    abort.abort();
+    cancelAnimationFrame(frame);
+    stage?.destroy();
+    audio.stop();
+    options.onExit();
+  }
+
+  root.innerHTML = `
+    <div id="calibration-screen" hidden>
+      <h2>${t("calibration")}</h2>
+      <p id="cal-step"></p>
+      <p id="cal-instruction">${t("calPlayAndHold")}</p>
+      <p id="cal-status" class="hint"></p>
+      <div class="progress-bar"><div id="cal-progress" class="progress-fill"></div></div>
+      <p id="cal-detected"></p>
+      <button id="cal-exit" class="game-btn">← ${t("menu")}</button>
+    </div>
+    <div id="game-container" hidden>
+      <div class="game-btn-bar">
+        <button id="pause-btn" class="game-btn">${t("pause")}</button>
+        <div id="toggles" class="game-btn-right"></div>
+      </div>
+      <div id="pause-overlay" class="overlay" hidden>
+        <h2>${t("paused")}</h2>
+        <button id="resume-btn" class="pause-menu-btn">${t("resume")}</button>
+        <button id="exit-btn" class="pause-menu-btn exit">${t("exitToMenu")}</button>
+      </div>
+      <div id="results-overlay" class="overlay" hidden>
+        <h2 id="results-title"></h2>
+        <div id="results-stats" class="results-stats"></div>
+        <button id="results-exit-btn" class="pause-menu-btn">${t("exitToMenu")}</button>
+      </div>
+    </div>
+  `;
+  const element = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
+
+  if (options.calibrate) {
+    element("cal-exit").addEventListener("click", exit);
+    await calibrate(element, music, audio, pitch, signal);
+  }
+  if (signal.aborted) return;
+
+  const container = element("game-container");
+  container.hidden = false;
+  stage = createStage(container);
+  const view: View = {
+    pitch: null,
+    locked: null,
+    solfege: (midi) => music.noteForMidi(midi)?.solfege,
+    showLabels: true,
+    showFingering: true,
+  };
+
+  function addToggle(onKey: TranslationKey, offKey: TranslationKey, initial: boolean, apply: (on: boolean) => void): void {
+    let on = initial;
+    const button = document.createElement("button");
+    button.className = "game-btn";
+    const show = () => {
+      button.textContent = t(on ? onKey : offKey);
+      apply(on);
+    };
+    button.addEventListener("click", () => {
+      on = !on;
+      show();
+    });
+    show();
+    element("toggles").append(button);
+  }
+
+  let running: Running;
+  if (options.mode === "sheet") {
+    const game = new SheetEngine(music);
+    game.sessionLength = options.sessionLength;
+    addToggle("modeWait", "modeScroll", true, (on) => (game.waitMode = on));
+    addToggle("cleanOn", "cleanOff", false, (on) => (game.cleanMode = on));
+    running = {
+      score: game.score,
+      update(dt, nowMs, { width }) {
+        game.width = width;
+        game.update(dt, nowMs);
+      },
+      play: (midi, nowMs) => game.play(midi, nowMs),
+      render: (stage, view, nowMs) => renderSheet(stage, game, view, nowMs),
+      finished: () => game.over || game.sessionDone,
+    };
+  } else {
+    const battle = new BattleEngine(music);
+    running = {
+      score: battle.score,
+      update(dt, nowMs, { width, height }) {
+        battle.setSize(width, height);
+        battle.update(dt, nowMs);
+      },
+      play: (midi, nowMs) => battle.play(midi, nowMs),
+      render: (stage, view, nowMs) => renderBattle(stage, battle, view, nowMs),
+      finished: () => battle.over,
+    };
+  }
+  addToggle("labelsOn", "labelsOff", true, (on) => (view.showLabels = on));
+  addToggle("hintsOn", "hintsOff", true, (on) => (view.showFingering = on));
+
+  // The game clock stops while the game is paused, so nothing moves or times out during a pause.
+  let clockMs = 0;
+  let lastFrame = performance.now();
+  let paused = false;
+  let finished = false;
+
+  function togglePause(): void {
+    if (finished) return;
+    paused = !paused;
+    element("pause-overlay").hidden = !paused;
+  }
+
+  function showResults(): void {
+    const { score } = running;
+    const lines = [`${t("notesHit")}: ${score.hits}`];
+    if (options.mode === "sheet") {
+      const total = score.hits + score.misses;
+      lines.push(`${t("notesMissed")}: ${score.misses}`);
+      lines.push(`${t("accuracy")}: ${total > 0 ? ((score.hits / total) * 100).toFixed(1) : "0"}%`);
+    } else {
+      options.onBattleOver(score.points);
+    }
+    lines.push(`${t("longestCombo")}: ${score.maxCombo}`, `${t("score")} ${score.points}`);
+    element("results-title").textContent = score.gameOver ? t("gameOver") : t("sessionComplete");
+    element("results-stats").replaceChildren(
+      ...lines.map((text) => Object.assign(document.createElement("p"), { textContent: text })),
+    );
+    element("results-overlay").hidden = false;
+  }
+
+  pitch.setOnLock((note) => running.play(note.midi, clockMs));
+  element("pause-btn").addEventListener("click", togglePause);
+  element("resume-btn").addEventListener("click", togglePause);
+  element("exit-btn").addEventListener("click", exit);
+  element("results-exit-btn").addEventListener("click", exit);
+  document.addEventListener(
+    "keydown",
+    (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      togglePause();
+    },
+    { signal },
+  );
+
+  const gameStage = stage;
+  const tick = (time: number): void => {
+    frame = requestAnimationFrame(tick);
+    const dt = Math.min((time - lastFrame) / 1000, MAX_FRAME_SECONDS);
+    lastFrame = time;
+    if (paused || finished) return;
+    clockMs += dt * 1000;
+    pitch.update(audio, time);
+    view.pitch = pitch.lastResult;
+    view.locked = pitch.lockedNote;
+    running.update(dt, clockMs, gameStage);
+    running.render(gameStage, view, clockMs);
+    if (running.finished()) {
+      finished = true;
+      showResults();
+    }
+  };
+  frame = requestAnimationFrame(tick);
+}
+
+const CALIBRATION_POLL_MS = 50;
+
+/** Asks the player to hold each of the first 8 scale notes and stores how far each one is from its true pitch. */
+async function calibrate(
+  element: (id: string) => HTMLElement,
+  music: MusicEngine,
+  audio: AudioEngine,
+  pitch: PitchEngine,
+  signal: AbortSignal,
+): Promise<void> {
+  const screen = element("calibration-screen");
+  screen.hidden = false;
+  const notes = music.notes.slice(0, 8);
+  const offsets = new Map<number, number>(); // target MIDI -> measured offset in semitones
+
+  const poll = setInterval(() => {
+    pitch.update(audio, performance.now());
+    const result = pitch.lastResult;
+    if (result) {
+      // The raw pitch can be one semitone off before calibration, so the neighbours are tried too.
+      const exact = music.noteForMidi(result.midiNearest)?.solfege;
+      const near = (music.noteForMidi(result.midiNearest - 1) ?? music.noteForMidi(result.midiNearest + 1))?.solfege;
+      const name = exact ?? (near ? `${near}?` : result.noteName);
+      element("cal-detected").textContent = `${t("calHearing")} ${name} (${result.freq.toFixed(0)} Hz)`;
+    } else {
+      element("cal-detected").textContent = t("calListening");
+    }
+    element("cal-progress").style.width = `${pitch.calibrationProgress * 100}%`;
+    element("cal-status").textContent = pitch.calibrationWaiting ? t("calWaiting") : t("calHoldSteady");
+  }, CALIBRATION_POLL_MS);
+  signal.addEventListener("abort", () => clearInterval(poll));
+
+  for (const [index, note] of notes.entries()) {
+    element("cal-step").textContent = `${t("calNote")} ${index + 1} / ${notes.length}`;
+    const prettyName = note.name.replace(/b/g, "♭").replace(/#/g, "♯");
+    element("cal-note").textContent = `${note.solfege} (${prettyName})`;
+    offsets.set(note.midi, (await pitch.calibrateNote(note.midi)) - note.midi);
+  }
+
+  clearInterval(poll);
+  pitch.setNoteOffsets(offsets);
+  screen.hidden = true;
+}
