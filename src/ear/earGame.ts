@@ -1,5 +1,6 @@
 import { Piano } from "../audio/Piano.ts";
 import { sfx } from "../audio/sfx.ts";
+import { addProgress } from "../progress.ts";
 import { t } from "../i18n.ts";
 import { icon, type IconName } from "../icons.ts";
 import {
@@ -245,7 +246,10 @@ export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExi
     const correct = index === round.correct;
     const levelBefore = staircase.level;
     roundCount++;
-    if (correct) correctCount++;
+    if (correct) {
+      correctCount++;
+      addProgress(1);
+    }
     streak = correct ? streak + 1 : 0;
     bestStreak = Math.max(bestStreak, streak);
     queue.report(review, correct);

@@ -7,10 +7,11 @@ Browser games for learning the [sopilka](https://en.wikipedia.org/wiki/Sopilka) 
 
 ### Sopilka games (need a sopilka and a microphone)
 
-Pick a key, press Start, and play. Calibration is optional: turn it on if notes are not detected well.
+Pick a key, press Start, and play. Calibration is optional: turn it on if notes are not detected well. You do it once and the site remembers it.
 
-- **Monster Defense** — monsters approach your character. Each one carries a mini staff with the note that stops it. You have 3 lives, and the monsters speed up as you score.
+- **Monster Defense** — monsters approach your character. Each one carries a mini staff with the note that stops it. You have 3 lives, and the monsters speed up as you score. After every 20 hits a boss comes that needs 3 notes in a row.
 - **Sheet Music** — notes scroll across a staff from right to left. Wait mode stops until you play the next note; scroll mode keeps moving. The scroll gets faster after a clean run and slower after a mistake.
+- **Tuner** — play anything and see the note, how true it is, and its fingering.
 
 In both games a note that you got wrong comes back a few notes later.
 

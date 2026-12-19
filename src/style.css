@@ -16,6 +16,15 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Flat and sharp signs, drawn to match Nunito, which has none. Built by fonts/make_signs.py. */
+@font-face {
+  font-family: Nunito;
+  font-weight: 600 900;
+  font-display: swap;
+  src: url("./fonts/signs.woff") format("woff");
+  unicode-range: U+266D, U+266F;
+}
+
 :root {
   --ink: #2b2350;
   --ground: #ede7ff;
@@ -175,6 +184,43 @@ h3 {
   text-align: center;
 }
 
+/* Today's goal and the streak of days, on the home screen */
+.today {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 800;
+}
+
+.today-bar {
+  width: 140px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--ground);
+  overflow: hidden;
+}
+
+.today-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--mint-edge);
+}
+
+.today-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--butter);
+}
+
 /* Home cards */
 .card-group {
   width: 100%;
@@ -249,6 +295,32 @@ h3 {
 .card[data-game="find"] {
   --card: var(--sky);
   --card-edge: var(--sky-edge);
+}
+
+/* The tuner is a tool, not a game: a low white card across the full row. */
+.card[data-game="tuner"] {
+  --card: #fff;
+  --card-edge: var(--ground-edge);
+  width: 100%;
+  margin: 14px 0 10px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 18px;
+  padding: 16px 24px;
+  rotate: 0deg;
+}
+
+.card[data-game="tuner"] .card-icon {
+  grid-row: span 2;
+  width: 64px;
+  height: 64px;
+  background: var(--ground);
+}
+
+.card[data-game="tuner"] .card-icon .icon {
+  width: 40px;
+  height: 40px;
 }
 
 .card-icon {
@@ -789,9 +861,37 @@ select {
   font-size: 0.8rem;
 }
 
+/* A new screen fades in and rises a little; a card on an overlay pops. */
+.screen,
+.ear-screen,
+#calibration-screen,
+#game-container {
+  animation: screen-in 0.24s ease-out;
+}
+
+.overlay:not([hidden]) > .result-card,
+.overlay:not([hidden]) > .help-modal {
+  animation: card-in 0.22s ease-out;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }
 

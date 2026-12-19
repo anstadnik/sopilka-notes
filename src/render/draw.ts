@@ -122,7 +122,7 @@ export function drawStaffNote(
   ctx.fill();
   drawLine(ctx, x + radius - 1, y, x + radius - 1, y - radius * 3, color, Math.max(1.5, radius / 5));
   if (note.accidental) {
-    drawText(ctx, note.accidental, x - radius - 3, y, `${Math.max(10, radius * 1.6)}px serif`, color, "right", "middle");
+    drawText(ctx, note.accidental, x - radius - 3, y, `900 ${Math.max(11, radius * 2.2)}px ${FONT}`, color, "right", "middle");
   }
 }
 
@@ -250,7 +250,8 @@ export function drawFingeringHint(stage: Stage, midi: number, name: string, card
 
 // ---- HUD ----
 
-function drawTunerGauge(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, cents: number): void {
+/** A bar with a dot: the dot is in the middle when the note is in tune. `cents` is the distance from true pitch. */
+export function drawTunerGauge(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, cents: number): void {
   const height = 6;
   const clamped = Math.max(-50, Math.min(50, cents));
   fillRoundRect(ctx, x, y, width, height, 3, COLORS.track);

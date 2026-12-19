@@ -31,18 +31,20 @@ Deployed to GitHub Pages at `/sopilka-notes/` (base path in `vite.config.ts`). T
 | Up or Down | buttons, piano sound | `src/ear/earGame.ts` (`directionGame`) |
 | Find the Note | buttons, piano sound | `src/ear/earGame.ts` (`findGame`) |
 
+`src/tuner.ts` is not a game: it shows the note that the sopilka plays, how true it is, and its fingering.
+
 ## Look
 
 Soft pastel stickers: lilac ground, dark ink text, pastel cards with a darker edge below. The palette is the CSS variables at the top of `src/style.css`; `COLORS` in `src/render/draw.ts` repeats it for the canvas.
 
-- `src/fonts/` — Nunito (SIL Open Font License), shipped with the site. No request goes to a font server.
+- `src/fonts/` — Nunito (SIL Open Font License), shipped with the site. No request goes to a font server. Nunito has no flat or sharp sign, so `signs.woff` adds them under the same family name; `make_signs.py` builds it (`uv run --no-project --with fonttools python src/fonts/make_signs.py src/fonts/signs.woff`).
 - `src/icons.ts` — every icon, as inline SVG line drawings. Do not use emoji or symbol characters for icons: they look different on every device.
-- `src/audio/sfx.ts` — short synthesized sounds for answers and results. They must not play while the microphone listens, because the pitch detector would hear them as notes.
+- `src/audio/sfx.ts` — short synthesized sounds for answers and results. They must not play while the microphone listens, because the pitch detector would hear them as notes. `buzz` vibrates the phone; that is the only feedback during a sopilka game.
 - All interface text is in `src/i18n.ts`, in Ukrainian and English. The Ukrainian text addresses the player as "ти".
 
 ## Architecture
 
-`src/main.ts` — home screen (one card per game), the setup screen of the sopilka games, language switch, help. Settings live in localStorage under `sopilka-*`.
+`src/main.ts` — home screen (one card per game), the setup screen of the sopilka games, language switch, help. `src/progress.ts` counts the points of each day (one per note hit or right answer) for the daily goal and the streak of days on the home screen. Settings live in localStorage under `sopilka-*`.
 
 ### Ear training (`src/ear/`)
 
@@ -65,11 +67,11 @@ Sopilka → Mic → AudioEngine.getBuffer()
 
 - `src/audio/AudioEngine.ts` — microphone with the browser's speech processing turned off. `stop()` releases the microphone.
 - `src/audio/PitchEngine.ts` — pitchy on each frame. A note locks after it stays stable for `LOCK_MS`; the lock is time-based so that it does not depend on the screen refresh rate. Also runs the optional per-note calibration.
-- `src/micGame.ts` — starts the microphone, runs calibration, owns the frame loop, pause, results and cleanup. The **game clock** stops while paused; engines and renderers only ever see game-clock time.
+- `src/micGame.ts` — starts the microphone, runs calibration once and saves it (`sopilka-calibration`), owns the frame loop, pause, results and cleanup. The **game clock** stops while paused; engines and renderers only ever see game-clock time.
 - `src/game/Score.ts` — points, combo, lives, shared by both engines.
 - `src/game/NotePicker.ts` — picks the next note; uses `ReviewQueue` so that missed notes come back soon, and avoids the same note twice in a row.
 - `src/game/SheetEngine.ts` — notes scroll right to left. Wait mode stops at x=120. Scroll speed and note density follow a `Staircase`.
-- `src/game/BattleEngine.ts` — monsters walk to the player; difficulty grows with kills; 3 lives.
+- `src/game/BattleEngine.ts` — monsters walk in from the sides to the player; difficulty grows with kills; 3 lives. After every 20 hits a boss comes that needs 3 notes in a row.
 - `src/render/stage.ts` — a canvas that fills its container and handles device pixel ratio.
 - `src/render/draw.ts` — shared drawing: staff, note, fingering hint, HUD.
 - `src/render/sheet.ts`, `src/render/battle.ts` — one render function per mode.

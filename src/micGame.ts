@@ -1,12 +1,13 @@
 import { AudioEngine } from "./audio/AudioEngine.ts";
 import { PitchEngine } from "./audio/PitchEngine.ts";
-import { sfx } from "./audio/sfx.ts";
+import { BUZZ_RIGHT, BUZZ_WRONG, buzz, sfx } from "./audio/sfx.ts";
 import { BattleEngine } from "./game/BattleEngine.ts";
 import type { Score } from "./game/Score.ts";
 import { SheetEngine } from "./game/SheetEngine.ts";
 import { t, type TranslationKey } from "./i18n.ts";
 import { icon } from "./icons.ts";
 import type { MusicEngine } from "./music/MusicEngine.ts";
+import { addProgress } from "./progress.ts";
 import { renderBattle } from "./render/battle.ts";
 import { noteLabel, type View } from "./render/draw.ts";
 import { renderSheet } from "./render/sheet.ts";
@@ -33,6 +34,16 @@ interface Running {
   play(midi: number, nowMs: number): void;
   render(stage: Stage, view: View, nowMs: number): void;
   finished(): boolean;
+}
+
+const CALIBRATION_KEY = "sopilka-calibration";
+
+export function hasSavedCalibration(): boolean {
+  return localStorage.getItem(CALIBRATION_KEY) !== null;
+}
+
+export function clearSavedCalibration(): void {
+  localStorage.removeItem(CALIBRATION_KEY);
 }
 
 // A frame longer than this (a hidden tab, a debugger stop) advances the game by this much only.
@@ -101,8 +112,14 @@ export async function startMicGame(root: HTMLElement, music: MusicEngine, option
   const element = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
 
   if (options.calibrate) {
-    element("cal-exit").addEventListener("click", exit);
-    await calibrate(element, music, audio, pitch, signal);
+    // The player calibrates once. Later games reuse the saved result until the player asks for a new one.
+    const saved = localStorage.getItem(CALIBRATION_KEY);
+    if (saved) {
+      pitch.setNoteOffsets(new Map(JSON.parse(saved) as [number, number][]));
+    } else {
+      element("cal-exit").addEventListener("click", exit);
+      await calibrate(element, music, audio, pitch, signal);
+    }
   }
   if (signal.aborted) return;
 
@@ -236,6 +253,8 @@ export async function startMicGame(root: HTMLElement, music: MusicEngine, option
   );
 
   const gameStage = stage;
+  // The score as of the last frame, to notice a hit, a wrong note or a lost life.
+  let seen = { hits: 0, lives: running.score.lives, wrongTime: -Infinity };
   const tick = (time: number): void => {
     frame = requestAnimationFrame(tick);
     const dt = Math.min((time - lastFrame) / 1000, MAX_FRAME_SECONDS);
@@ -247,6 +266,14 @@ export async function startMicGame(root: HTMLElement, music: MusicEngine, option
     view.locked = pitch.lockedNote;
     running.update(dt, clockMs, gameStage);
     running.render(gameStage, view, clockMs);
+    const { hits, lives, wrongTime } = running.score;
+    if (hits > seen.hits) {
+      addProgress(hits - seen.hits);
+      buzz(BUZZ_RIGHT);
+    } else if (lives < seen.lives || wrongTime > seen.wrongTime) {
+      buzz(BUZZ_WRONG);
+    }
+    seen = { hits, lives, wrongTime };
     if (running.finished()) {
       finished = true;
       showResults();
@@ -296,5 +323,6 @@ async function calibrate(
 
   clearInterval(poll);
   pitch.setNoteOffsets(offsets);
+  localStorage.setItem(CALIBRATION_KEY, JSON.stringify([...offsets]));
   screen.hidden = true;
 }

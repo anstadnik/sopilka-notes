@@ -4,6 +4,7 @@ const PATHS = {
   sheet: '<path d="M6 20h52M6 30h52M6 40h52M6 50h52"/><circle cx="20" cy="40" r="5"/><path d="M25 40V16"/><circle cx="42" cy="30" r="5"/><path d="M47 30V8"/>',
   direction: '<path d="M20 50V16M10 27l10-11 10 11M44 14v34M34 37l10 11 10-11"/>',
   find: '<circle cx="12" cy="22" r="7"/><circle cx="32" cy="22" r="7"/><circle cx="52" cy="22" r="7"/><circle cx="22" cy="46" r="7"/><circle cx="42" cy="46" r="7"/><path d="M29 22l2.5 2.5 4-5"/>',
+  tuner: '<path d="M8 46a24 24 0 0 1 48 0"/><path d="M32 46L42 24"/><circle cx="32" cy="46" r="3"/><path d="M32 16v6M12 34l5 3M52 34l-5 3"/>',
   back: '<path d="M52 32H14M28 16L12 32l16 16"/>',
   next: '<path d="M12 32h38M36 16l16 16-16 16"/>',
   up: '<path d="M32 54V12M14 28l18-18 18 18"/>',

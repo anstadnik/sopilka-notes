@@ -19,6 +19,16 @@ const translations = {
   soundOn: { en: "Sound effects are on", uk: "Звукові ефекти увімкнено" },
   soundOff: { en: "Sound effects are off", uk: "Звукові ефекти вимкнено" },
   menu: { en: "Menu", uk: "Меню" },
+  tunerTitle: { en: "Tuner", uk: "Тюнер" },
+  tunerCard: { en: "Play anything. See the note, how true it is, and its fingering.", uk: "Грай що завгодно. Побачиш ноту, чи вона чиста, та її аплікатуру." },
+  tunerEmpty: { en: "Play any note", uk: "Зіграй будь-яку ноту" },
+  inTune: { en: "In tune", uk: "Чисто" },
+  tooLow: { en: "Too low", uk: "Занизько" },
+  tooHigh: { en: "Too high", uk: "Зависоко" },
+  today: { en: "Today", uk: "Сьогодні" },
+  goalDone: { en: "Today's goal is done!", uk: "Ціль на сьогодні виконано!" },
+  daysInRow: { en: "Days in a row", uk: "Днів поспіль" },
+  recalibrate: { en: "Tune again", uk: "Налаштувати заново" },
 
   // Setup of a sopilka game
   key: { en: "Key", uk: "Тональність" },
@@ -29,8 +39,8 @@ const translations = {
   fullRange: { en: "Full range, 2 octaves", uk: "Увесь діапазон, 2 октави" },
   sessionLength: { en: "Notes in a session", uk: "Нот за сесію" },
   endless: { en: "No limit", uk: "Без ліміту" },
-  enableCalibration: { en: "Tune to my sopilka first", uk: "Спершу налаштуватися на мою сопілку" },
-  calibrationHint: { en: "Turn this on if the game mishears your notes.", uk: "Увімкни, якщо гра чує твої ноти неправильно." },
+  enableCalibration: { en: "Tune to my sopilka", uk: "Налаштуватися на мою сопілку" },
+  calibrationHint: { en: "Turn this on if the game mishears your notes. You tune once and the game remembers it.", uk: "Увімкни, якщо гра чує твої ноти неправильно. Налаштовуєш один раз — гра запам’ятає." },
   compete: { en: "Compete", uk: "Змагатися" },
   player: { en: "Your name", uk: "Твоє ім’я" },
   playerPlaceholder: { en: "Name", uk: "Ім’я" },
@@ -97,8 +107,8 @@ const translations = {
   helpTitle: { en: "How to play", uk: "Як грати" },
   helpClose: { en: "Got it!", uk: "Зрозуміло!" },
   helpBattle: {
-    en: "<strong>Monster Defense</strong> — each monster carries a note. Play that note on your sopilka before the monster reaches you. You have 3 lives.",
-    uk: "<strong>Захист від монстрів</strong> — кожен монстр несе ноту. Зіграй її на сопілці, поки він до тебе не дійшов. У тебе 3 життя.",
+    en: "<strong>Monster Defense</strong> — each monster carries a note. Play that note on your sopilka before the monster reaches you. You have 3 lives. After every 20 hits a boss with a crown comes: it needs 3 notes in a row.",
+    uk: "<strong>Захист від монстрів</strong> — кожен монстр несе ноту. Зіграй її на сопілці, поки він до тебе не дійшов. У тебе 3 життя. Після кожних 20 влучань приходить бос у короні: йому треба зіграти 3 ноти поспіль.",
   },
   helpSheet: {
     en: "<strong>Sheet Music</strong> — notes float along the staff. Play each one when it reaches the yellow lane. The game speeds up when you play cleanly.",

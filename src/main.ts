@@ -3,8 +3,10 @@ import { directionGame, findGame, startEarGame } from "./ear/earGame.ts";
 import { isMuted, setMuted } from "./audio/sfx.ts";
 import { getLang, setLang, t, type TranslationKey } from "./i18n.ts";
 import { icon, type IconName } from "./icons.ts";
-import { startMicGame, type MicGameOptions, type MicMode } from "./micGame.ts";
+import { clearSavedCalibration, hasSavedCalibration, startMicGame, type MicGameOptions, type MicMode } from "./micGame.ts";
 import { MusicEngine } from "./music/MusicEngine.ts";
+import { DAILY_GOAL, streakDays, todayPoints } from "./progress.ts";
+import { startTuner } from "./tuner.ts";
 
 const app = document.querySelector<HTMLDivElement>("#app")!;
 const music = new MusicEngine();
@@ -32,6 +34,7 @@ function card(game: IconName, title: TranslationKey, text: TranslationKey): stri
 function showHome(): void {
   document.documentElement.lang = getLang();
   document.title = t("title");
+  const today = todayPoints();
   app.innerHTML = `
     <div class="screen">
       <div class="title-row">
@@ -43,6 +46,12 @@ function showHome(): void {
         </div>
       </div>
       <p class="hello">${t("hello")}</p>
+      <div class="today">
+        <span>${today >= DAILY_GOAL ? t("goalDone") : t("today")}</span>
+        <span class="today-bar"><span style="width: ${Math.min(100, (today / DAILY_GOAL) * 100)}%"></span></span>
+        <strong>${Math.min(today, DAILY_GOAL)} / ${DAILY_GOAL}</strong>
+        <span class="today-streak">${icon("star")}${t("daysInRow")}: ${streakDays()}</span>
+      </div>
       <section class="card-group">
         <h2>${t("sopilkaGames")}</h2>
         <p class="hint">${t("needsMic")}</p>
@@ -50,6 +59,8 @@ function showHome(): void {
           ${card("battle", "monsterDefense", "battleCard")}
           ${card("sheet", "sheetMusic", "sheetCard")}
         </div>
+        ${card("tuner", "tunerTitle", "tunerCard")}
+        <p id="home-error" class="error" role="alert"></p>
       </section>
       <section class="card-group">
         <h2>${t("earGames")}</h2>
@@ -101,6 +112,7 @@ function showHome(): void {
       const game = button.dataset.game!;
       if (game === "direction") startEarGame(app, directionGame(), showHome);
       else if (game === "find") startEarGame(app, findGame(), showHome);
+      else if (game === "tuner") startTuner(app, showHome).catch(() => (element("home-error").textContent = t("alertMic")));
       else showSetup(game as MicMode);
     });
   }
@@ -136,6 +148,7 @@ function showSetup(mode: MicMode): void {
           </label>
           <label><input id="calibrate" type="checkbox" /> ${t("enableCalibration")}</label>
           <p class="hint">${t("calibrationHint")}</p>
+          <button id="recalibrate" class="game-btn" ${hasSavedCalibration() ? "" : "hidden"}>${icon("replay")}${t("recalibrate")}</button>
           <div ${mode === "battle" ? "" : "hidden"} class="settings-advanced-content">
             <label><input id="compete" type="checkbox" /> ${t("compete")}</label>
             <div id="compete-section" class="settings-advanced-content" hidden>
@@ -180,6 +193,14 @@ function showSetup(mode: MicMode): void {
   refreshCompete();
   element<HTMLDetailsElement>("advanced").open = competing();
 
+  const recalibrate = element("recalibrate");
+  recalibrate.addEventListener("click", () => {
+    clearSavedCalibration();
+    recalibrate.hidden = true;
+    const checkbox = element<HTMLInputElement>("calibrate");
+    checkbox.checked = true;
+    saveSetting("calibrate", "true");
+  });
   element("back-btn").addEventListener("click", showHome);
   const startButton = element<HTMLButtonElement>("start-btn");
   startButton.addEventListener("click", async () => {
@@ -235,4 +256,6 @@ async function showLeaderboard(key: string): Promise<void> {
   container.replaceChildren(heading, table);
 }
 
+// The canvas draws the flat and sharp signs, and a canvas does not wait for a font by itself.
+void document.fonts.load("900 16px Nunito", "♭♯");
 showHome();
