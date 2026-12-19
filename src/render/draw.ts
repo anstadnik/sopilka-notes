@@ -6,18 +6,24 @@ import type { ScaleNote } from "../music/MusicEngine.ts";
 import type { Stage } from "./stage.ts";
 
 export const COLORS = {
-  staff: "#8a8ab0",
-  text: "#ffffff",
-  dim: "#aaaaaa",
-  good: "#00ff88",
-  warn: "#ffaa33",
-  bad: "#ff3355",
-  gold: "#ffdd57",
-  combo: "#ff8855",
+  ground: "#ede7ff",
+  panel: "#ffffff",
+  staff: "#2b2350",
+  text: "#2b2350",
+  dim: "#5b5380",
+  good: "#14804e",
+  warn: "#b86e00",
+  bad: "#c2255c",
+  gold: "#b07d00",
+  combo: "#c2255c",
+  butter: "#fff1b8",
+  butterEdge: "#e8cf62",
+  mint: "#c9f2dc",
+  mintEdge: "#86d4ac",
+  track: "#d8cef7",
 };
 
-// "monospace" alone picks a font without Cyrillic letters on macOS.
-export const MONO = "ui-monospace, Menlo, Consolas, monospace";
+export const FONT = "Nunito, ui-rounded, system-ui, sans-serif";
 
 /** What the player sees besides the game objects: the detected pitch and the display options. */
 export interface View {
@@ -85,7 +91,7 @@ export function staffY(top: number, gap: number, staffPosition: number): number 
 
 export function drawStaffLines(ctx: CanvasRenderingContext2D, left: number, right: number, top: number, gap: number): void {
   for (let index = 0; index < 5; index++) {
-    drawLine(ctx, left, top + index * gap, right, top + index * gap, COLORS.staff, 1);
+    drawLine(ctx, left, top + index * gap, right, top + index * gap, COLORS.staff, 2);
   }
 }
 
@@ -146,9 +152,9 @@ export function drawFingeringHint(stage: Stage, midi: number, top: number): void
     ctx.lineTo(bodyX + bodyWidth / 2, top + 6 * scale);
     ctx.lineTo(bodyX + bodyWidth * 0.3, top);
     ctx.closePath();
-    ctx.fillStyle = "rgba(58, 42, 26, 0.9)";
+    ctx.fillStyle = COLORS.butter;
     ctx.fill();
-    ctx.strokeStyle = "#665533";
+    ctx.strokeStyle = COLORS.butterEdge;
     ctx.lineWidth = scale;
     ctx.stroke();
   }
@@ -157,21 +163,21 @@ export function drawFingeringHint(stage: Stage, midi: number, top: number): void
     const x = index < 2 ? backX : frontX;
     const y = index < 2 ? top + (12 + index * 12) * scale : top + (8 + (index - 2) * 8.5) * scale;
     const radius = 3 * scale;
-    fillCircle(ctx, x, y, radius, state === 1 ? "#111111" : "#eeeeee");
+    fillCircle(ctx, x, y, radius, state === 1 ? COLORS.text : COLORS.panel);
     if (state === 0.5) {
       ctx.beginPath();
       ctx.arc(x, y, radius, Math.PI / 2, -Math.PI / 2);
-      ctx.fillStyle = "#111111";
+      ctx.fillStyle = COLORS.text;
       ctx.fill();
     }
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.strokeStyle = "#333333";
+    ctx.strokeStyle = COLORS.text;
     ctx.lineWidth = 0.8;
     ctx.stroke();
   });
   const octave = midi >= 84 ? 2 : 1;
-  drawText(ctx, `${t("octave")} ${octave}`, centerX, top + FINGERING_HEIGHT + 10, `14px ${MONO}`, COLORS.dim, "center");
+  drawText(ctx, `${t("octave")} ${octave}`, centerX, top + FINGERING_HEIGHT + 10, `14px ${FONT}`, COLORS.dim, "center");
 }
 
 // ---- HUD ----
@@ -180,11 +186,11 @@ function drawTunerGauge(ctx: CanvasRenderingContext2D, x: number, y: number, cen
   const width = 120;
   const height = 6;
   const clamped = Math.max(-50, Math.min(50, cents));
-  ctx.fillStyle = "#222244";
+  ctx.fillStyle = COLORS.track;
   ctx.fillRect(x, y, width, height);
-  ctx.fillStyle = "rgba(255, 170, 51, 0.2)";
+  ctx.fillStyle = COLORS.butterEdge;
   ctx.fillRect(x + width * 0.2, y, width * 0.6, height);
-  ctx.fillStyle = "rgba(0, 255, 136, 0.3)";
+  ctx.fillStyle = COLORS.mintEdge;
   ctx.fillRect(x + width * 0.35, y, width * 0.3, height);
   drawLine(ctx, x + width / 2, y - 1, x + width / 2, y + height + 1, COLORS.staff, 1);
   const color = Math.abs(clamped) < 10 ? COLORS.good : Math.abs(clamped) < 25 ? COLORS.warn : COLORS.bad;
@@ -198,9 +204,9 @@ export function drawHud(stage: Stage, score: Score, view: View, showLives: boole
 
   const name = pitch ? (view.solfege(pitch.midiNearest) ?? pitch.noteName) : "--";
   // The note turns green once it is held long enough to count as played.
-  drawText(ctx, `${t("note")} ${name}`, 10, 10, `${locked ? "bold " : ""}18px ${MONO}`, locked ? COLORS.good : COLORS.text);
+  drawText(ctx, `${t("note")} ${name}`, 10, 10, `${locked ? "bold " : ""}18px ${FONT}`, locked ? COLORS.good : COLORS.text);
   const cents = pitch ? `${pitch.cents > 0 ? "+" : ""}${pitch.cents.toFixed(0)}` : "--";
-  drawText(ctx, `${t("cents")} ${cents}`, 10, 36, `14px ${MONO}`, COLORS.dim);
+  drawText(ctx, `${t("cents")} ${cents}`, 10, 36, `14px ${FONT}`, COLORS.dim);
   if (pitch) drawTunerGauge(ctx, 10, 62, pitch.cents);
   if (showLives) {
     const hearts = "♥".repeat(Math.max(0, score.lives)) + "♡".repeat(Math.max(0, 3 - score.lives));
@@ -208,12 +214,12 @@ export function drawHud(stage: Stage, score: Score, view: View, showLives: boole
   }
 
   const narrow = width < 480;
-  drawText(ctx, `${t("score")} ${score.points}`, width - 10, 10, `bold ${narrow ? 16 : 22}px ${MONO}`, COLORS.gold, "right");
+  drawText(ctx, `${t("score")} ${score.points}`, width - 10, 10, `bold ${narrow ? 16 : 22}px ${FONT}`, COLORS.gold, "right");
   const milestoneProgress = (nowMs - score.milestoneTime) / MILESTONE_MS;
   const celebrating = milestoneProgress < 1;
   if (score.combo > 1) {
     const size = 16 * (celebrating ? 1 + (1 - milestoneProgress) * 1.5 : 1);
-    drawText(ctx, `x${score.combo} ${t("combo")}`, width - 10, 38, `${size}px ${MONO}`, COLORS.combo, "right");
+    drawText(ctx, `x${score.combo} ${t("combo")}`, width - 10, 38, `${size}px ${FONT}`, COLORS.combo, "right");
   }
   if (celebrating) {
     ctx.globalAlpha = 1 - milestoneProgress;

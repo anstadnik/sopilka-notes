@@ -1,7 +1,7 @@
 import { PROJECTILE_MS, type BattleEngine, type Monster } from "../game/BattleEngine.ts";
 import {
   COLORS,
-  MONO,
+  FONT,
   FINGERING_HINT_HEIGHT,
   drawFingeringHint,
   drawHud,
@@ -23,13 +23,13 @@ const DEATH_FLASH_MS = 400;
 export function renderBattle(stage: Stage, battle: BattleEngine, view: View, nowMs: number): void {
   const { ctx, width, height } = stage;
   const { playerX, playerY } = battle;
-  ctx.fillStyle = "#0d0d1a";
+  ctx.fillStyle = COLORS.ground;
   ctx.fillRect(0, 0, width, height);
 
   const groundY = playerY + 30;
-  ctx.fillStyle = "#111122";
+  ctx.fillStyle = COLORS.mint;
   ctx.fillRect(0, groundY, width, height - groundY);
-  ctx.fillStyle = "#333355";
+  ctx.fillStyle = COLORS.mintEdge;
   ctx.fillRect(0, groundY - 1, width, 2);
 
   const wrongElapsed = nowMs - battle.score.wrongTime;
@@ -45,12 +45,12 @@ export function renderBattle(stage: Stage, battle: BattleEngine, view: View, now
   for (const monster of battle.monsters) {
     if (monster.deathTime >= 0) {
       const fade = Math.max(0, 1 - (nowMs - monster.deathTime) / DEATH_FLASH_MS);
-      fillCircle(ctx, monster.x, monster.y, MONSTER_RADIUS * (1.5 - fade * 0.5), `rgba(255, 255, 136, ${fade * 0.7})`);
+      fillCircle(ctx, monster.x, monster.y, MONSTER_RADIUS * (1.5 - fade * 0.5), `rgba(232, 207, 98, ${fade * 0.9})`);
       continue;
     }
     drawMonster(ctx, monster);
     if (view.showLabels) {
-      drawText(ctx, monster.scaleNote.solfege, monster.x, monster.y + MONSTER_RADIUS + 4, `11px ${MONO}`, COLORS.text, "center");
+      drawText(ctx, monster.scaleNote.solfege, monster.x, monster.y + MONSTER_RADIUS + 4, `11px ${FONT}`, COLORS.text, "center");
     }
   }
 
@@ -104,9 +104,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, x: number, y: number): void {
 function drawMonster(ctx: CanvasRenderingContext2D, monster: Monster): void {
   const { x, y } = monster;
   // Each note has its own body colour.
-  fillCircle(ctx, x, y, MONSTER_RADIUS, `hsl(${(monster.scaleNote.midi * 37) % 360}, 60%, 45%)`);
-  ctx.strokeStyle = "#000000";
-  ctx.lineWidth = 2;
+  fillCircle(ctx, x, y, MONSTER_RADIUS, `hsl(${(monster.scaleNote.midi * 37) % 360}, 75%, 76%)`);
+  ctx.strokeStyle = COLORS.text;
+  ctx.lineWidth = 2.5;
   ctx.stroke();
   fillCircle(ctx, x - 6, y - 4, 5, "#ffffff");
   fillCircle(ctx, x + 6, y - 4, 5, "#ffffff");

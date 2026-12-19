@@ -18,10 +18,18 @@ const setting = (key: string, fallback: string) => localStorage.getItem(`sopilka
 const saveSetting = (key: string, value: string) => localStorage.setItem(`sopilka-${key}`, value);
 const element = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-function card(game: string, icon: string, title: TranslationKey, text: TranslationKey): string {
+// Line drawings on a 64 x 64 grid; the stylesheet sets the stroke.
+const ICONS = {
+  battle: '<path d="M10 52V30a22 22 0 0 1 44 0v22l-7-6-7 6-8-6-8 6-7-6z"/><circle cx="24" cy="29" r="4"/><circle cx="40" cy="29" r="4"/>',
+  sheet: '<path d="M6 20h52M6 30h52M6 40h52M6 50h52"/><circle cx="20" cy="40" r="5"/><path d="M25 40V16"/><circle cx="42" cy="30" r="5"/><path d="M47 30V8"/>',
+  direction: '<path d="M20 50V16M10 27l10-11 10 11M44 14v34M34 37l10 11 10-11"/>',
+  find: '<circle cx="12" cy="22" r="7"/><circle cx="32" cy="22" r="7"/><circle cx="52" cy="22" r="7"/><circle cx="22" cy="46" r="7"/><circle cx="42" cy="46" r="7"/><path d="M29 22l2.5 2.5 4-5"/>',
+};
+
+function card(game: keyof typeof ICONS, title: TranslationKey, text: TranslationKey): string {
   return `
     <button class="card" data-game="${game}">
-      <span class="card-icon" aria-hidden="true">${icon}</span>
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 64 64">${ICONS[game]}</svg></span>
       <span class="card-title">${t(title)}</span>
       <span class="card-text">${t(text)}</span>
     </button>`;
@@ -34,23 +42,26 @@ function showHome(): void {
     <div class="screen">
       <div class="title-row">
         <h1>${t("title")}</h1>
-        <button id="help-btn" class="title-icon-btn" aria-label="${t("helpTitle")}">?</button>
-        <button id="lang-btn" class="title-icon-btn" aria-label="Language">${getLang() === "uk" ? "🇬🇧" : "🇺🇦"}</button>
+        <div class="title-buttons">
+          <button id="help-btn" class="title-icon-btn" aria-label="${t("helpTitle")}">?</button>
+          <button id="lang-btn" class="title-icon-btn dark" aria-label="Language">${getLang() === "uk" ? "English" : "Українська"}</button>
+        </div>
       </div>
+      <p class="hello">${t("hello")}</p>
       <section class="card-group">
         <h2>${t("sopilkaGames")}</h2>
         <p class="hint">${t("needsMic")}</p>
         <div class="cards">
-          ${card("battle", "👾", "monsterDefense", "battleCard")}
-          ${card("sheet", "🎼", "sheetMusic", "sheetCard")}
+          ${card("battle", "monsterDefense", "battleCard")}
+          ${card("sheet", "sheetMusic", "sheetCard")}
         </div>
       </section>
       <section class="card-group">
         <h2>${t("earGames")}</h2>
         <p class="hint">${t("noInstrument")}</p>
         <div class="cards">
-          ${card("direction", "↕️", "directionTitle", "directionHint")}
-          ${card("find", "🎯", "findTitle", "findHint")}
+          ${card("direction", "directionTitle", "directionHint")}
+          ${card("find", "findTitle", "findHint")}
         </div>
       </section>
     </div>

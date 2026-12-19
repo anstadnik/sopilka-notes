@@ -3,6 +3,7 @@ export type Lang = "uk" | "en";
 const translations = {
   // Start screen
   title: { en: "Sopilkar", uk: "Сопілкар" },
+  hello: { en: "Hi! What shall we play?", uk: "Привіт! У що пограємо?" },
   player: { en: "Player:", uk: "Гравець:" },
   playerPlaceholder: { en: "Your name", uk: "Ваше ім'я" },
   key: { en: "Key:", uk: "Тональність:" },
