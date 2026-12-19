@@ -13,7 +13,7 @@ function randomInt(low: number, high: number, random: Random): number {
 // ---- Up or down ----
 
 /** Smallest interval in cents for each level, easiest first. 100 cents = 1 semitone. */
-export const DIRECTION_LEVELS = [300, 200, 100, 50, 30, 20, 12, 8, 5];
+export const DIRECTION_LEVELS = [500, 400, 300, 200, 100];
 
 export interface DirectionItem {
   cents: number;
@@ -54,8 +54,7 @@ export const FIND_LEVELS: FindLevel[] = [
   { count: 4, near: [1, 2, 3], far: [4, 5, 7, 12] },
   { count: 5, near: [1, 2, 3], far: [4, 5, 7, 12] },
   { count: 5, near: [1, 2], far: [3, 4, 7, 12] },
-  { count: 5, near: [0.5, 1, 1.5], far: [2, 3, 7, 12] },
-  { count: 5, near: [0.5, 1], far: [1.5, 2, 7, 12] },
+  { count: 5, near: [1], far: [2, 3, 7, 12] },
 ];
 
 export interface FindItem {

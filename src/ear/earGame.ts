@@ -44,7 +44,6 @@ export interface EarGame<Item> {
   title: string;
   hint: string;
   levelCount: number;
-  levelLabel(level: number): string;
   newItem(level: number, weak: WeakCounts): Item;
   keyOf(item: Item): string;
   /** Picks the notes for an item. A repeated item gets new notes, so it cannot be answered from memory. */
@@ -57,11 +56,6 @@ export function directionGame(): EarGame<DirectionItem> {
     title: t("directionTitle"),
     hint: t("directionHint"),
     levelCount: DIRECTION_LEVELS.length,
-    levelLabel(level) {
-      const cents = DIRECTION_LEVELS[level];
-      const size = cents >= 100 ? `${cents / 100} ${t("unitSemitone")}` : `${cents} ${t("unitCent")}`;
-      return `${t("earInterval")} ${size}`;
-    },
     newItem: newDirectionItem,
     keyOf: directionKey,
     round(item) {
@@ -86,7 +80,6 @@ export function findGame(): EarGame<FindItem> {
     title: t("findTitle"),
     hint: t("findHint"),
     levelCount: FIND_LEVELS.length,
-    levelLabel: (level) => `${t("earNotes")} ${FIND_LEVELS[level].count}`,
     newItem: newFindItem,
     keyOf: findKey,
     round(item) {
@@ -158,7 +151,7 @@ export function startEarGame<Item>(root: HTMLElement, game: EarGame<Item>, onExi
 
   function showStatus(): void {
     element("ear-level").textContent =
-      `${t("level")} ${staircase.level + 1} / ${game.levelCount} · ${game.levelLabel(staircase.level)} · ${t("best")} ${saved.best + 1}`;
+      `${t("level")} ${staircase.level + 1} / ${game.levelCount} · ${t("best")} ${saved.best + 1}`;
     element("ear-tally").textContent = `✓ ${correctCount} / ${roundCount}`;
   }
 
