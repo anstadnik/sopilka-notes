@@ -23,6 +23,7 @@ export const COLORS = {
   track: "#d8cef7",
   pink: "#ffd6e0",
   pinkEdge: "#f29bb4",
+  sky: "#cfe4ff",
   skyEdge: "#8db9f2",
 };
 
@@ -191,12 +192,16 @@ export function noteLabel(solfege: string): string {
 const FINGERING_SCALE = 1.7;
 const FINGERING_HEIGHT = 80 * FINGERING_SCALE;
 const FINGERING_CARD_WIDTH = 112;
+// Hole positions measured on the chart, where the top front hole is at 38 and the bottom one at 146:
+// (10,) = 2 back holes, then 8 front holes in two groups of four.
+const HOLE_OFFSETS = [54, 118, 38, 54, 68, 82, 104, 118, 132, 146];
 /** Height of the fingering card: the note name, the two views of the sopilka and the octave. */
 export const FINGERING_HINT_HEIGHT = FINGERING_HEIGHT + 74;
 
 /**
- * Draws a card with the fingering of `midi` near the right edge: back view (2 thumb holes) on the
- * left, front view (8 finger holes) on the right, as on the standard fingering chart.
+ * Draws a card with the fingering of `midi` near the right edge: front view (8 finger holes) on the
+ * left and back view (2 thumb holes) on the right, with the holes spaced as on the printed
+ * soprano sopilka fingering chart.
  */
 export function drawFingeringHint(stage: Stage, midi: number, name: string, cardTop: number): void {
   const holes = getFingering(midi);
@@ -206,8 +211,8 @@ export function drawFingeringHint(stage: Stage, midi: number, name: string, card
   const centerX = stage.width - 12 - FINGERING_CARD_WIDTH / 2;
   const top = cardTop + 38;
   const bodyWidth = 16 * scale;
-  const backX = centerX - 4 * scale - bodyWidth / 2;
-  const frontX = centerX + 4 * scale + bodyWidth / 2;
+  const frontX = centerX - 4 * scale - bodyWidth / 2;
+  const backX = centerX + 4 * scale + bodyWidth / 2;
 
   fillRoundRect(ctx, centerX - FINGERING_CARD_WIDTH / 2, cardTop, FINGERING_CARD_WIDTH, FINGERING_HINT_HEIGHT, 26, COLORS.panel);
   drawText(ctx, noteLabel(name), centerX, cardTop + 10, `900 18px ${FONT}`, COLORS.text, "center");
@@ -222,9 +227,10 @@ export function drawFingeringHint(stage: Stage, midi: number, name: string, card
   }
   // holes: (10,) = 2 back holes then 8 front holes; 1 = closed, 0 = open, 0.5 = half closed
   holes.forEach((state, index) => {
-    const x = index < 2 ? backX : frontX;
-    const y = index < 2 ? top + (14 + index * 12) * scale : top + (10 + (index - 2) * 8.5) * scale;
-    const radius = 3.2 * scale;
+    // The lowest front hole is for the little finger and sits a little to the left.
+    const x = index < 2 ? backX : index === 9 ? frontX - 2 * scale : frontX;
+    const y = top + (0.1 + ((HOLE_OFFSETS[index] - 38) / 108) * 0.8) * FINGERING_HEIGHT;
+    const radius = 2.9 * scale;
     fillCircle(ctx, x, y, radius, state === 1 ? COLORS.text : COLORS.panel);
     if (state === 0.5) {
       ctx.beginPath();
